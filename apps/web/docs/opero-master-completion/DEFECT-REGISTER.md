@@ -1,11 +1,11 @@
 # Defect Register
 
-**Updated:** 2026-11-17 (M14-B4 AI governor runtime repair)  
+**Updated:** 2026-11-17 (M14-B5 governor rehearsal acceptance)  
 **Status key:** OPEN / FIXED_LOCAL / PARTIAL_LOCAL / BLOCKED_EXTERNAL / ACCEPTED_RISK / DEFERRED
 
 | ID | Sev | Title | Status | Evidence / notes |
 |----|-----|-------|--------|------------------|
-| D-P0-006 | P0 | Rehearsal live OpenAI ran without cost governor (stale image + false `APP_VERSION`) | FIXED_LOCAL / DEPLOY_BLOCKED | Root: image `RAILWAY_GIT_COMMIT_SHA=fe46e221` while `APP_VERSION` stamped `9f292f3`. Live run `79d3ac0d-…` ungoverned; ledger empty. Local fail-closed repair + docker digest `sha256:6c6dcddb…` PASS. See `M14-B4-AI-GOVERNOR-RUNTIME-REPAIR.md`. Rehearsal rebuild requires owner auth. |
+| D-P0-006 | P0 | Rehearsal live OpenAI ran without cost governor (stale image + false `APP_VERSION`) | FIXED_LOCAL | Root: image `fe46e221` while `APP_VERSION` stamped `9f292f3`. Repair committed `7ba4e11…`; rehearsal worker rebuilt `69e0688…` digest `sha256:304d5061…`; mock acceptance PASS. See `M14-B5-GOVERNOR-REHEARSAL-ACCEPTANCE.md`. API image still pre-repair until separately authorized. |
 | D-P1-016 | P1 | Live OpenAI credentials / provider unset in production | BLOCKED_EXTERNAL | API+worker (and rehearsal): `AI_PROVIDER`/`OPENAI_*` absent → mock. Blocks M14-B execute. Prep: `M14-B-LIVE-AI-ACCEPTANCE-PREFLIGHT.md`. |
 | D-P1-017 | P1 | Korapay Live merchant dashboard / bank payout unverified | PARTIAL_LOCAL | Owner attested KYC/webhook before M14-A; live `charge.success` signed webhook **PASS** on `opero_6c6ee737…`. **Merchant bank payout** still UNVERIFIED via Opero. See `M14-A-LIVE-KORAPAY-PILOT-ACCEPTANCE.md`. |
 | D-P1-015 | P1 | Korapay post-payment redirect 404 (`/billing/return`) | FIXED_LOCAL | Fixed in `e3c676b`; production API+web M13-B3. |

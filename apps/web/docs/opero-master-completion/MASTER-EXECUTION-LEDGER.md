@@ -36,6 +36,16 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 
 ## Change log
 
+### 2026-11-17 — M14-B5 governor rehearsal deployment + mock acceptance (PASS)
+
+**Scope:** Commit M14-B4 repair; build/publish worker; deploy **korapay-rehearsal worker only**; non-billable mock acceptance. No live OpenAI; no production/API deploy.
+
+**Release:** `69e0688353539663d3bc3ee7a0a6ac7dab3f9c37` (repair `7ba4e11…` + Dockerfile pin). Running image `sha256:304d506189fddc09ccba87002da5147e901fab669d0eab407df107cfa93e4ad3`. `APP_VERSION` = `RAILWAY_GIT_COMMIT_SHA` = release SHA.
+
+**Acceptance:** mock harness **14/14 PASS**; ledger table present (0 historical rows); live run `79d3ac0d-…` unchanged; tokens/charge **UNVERIFIED**; shutdown mock + acceptance false; production unchanged.
+
+**Docs:** `M14-B5-GOVERNOR-REHEARSAL-ACCEPTANCE.md`. Live OpenAI still **BLOCKED**. **STOP FOR OWNER REVIEW.**
+
 ### 2026-11-17 — M14-B4 AI cost governor runtime repair (PASS local / BLOCKED deploy)
 
 **Scope:** Forensic audit of M14-B3 ungoverned live call; local fail-closed governor repair; mocked tests; production-style worker image build. No live OpenAI, no deploy, no env/prod changes.
