@@ -31,3 +31,5 @@ RUN groupadd --system --gid 10001 opero \
 COPY --from=build --chown=opero:opero /app /app
 USER opero
 CMD ["pnpm", "--filter", "@opero/worker", "start"]
+
+# M14-B5 rehearsal rebuild pin: 7ba4e1130ac349ea3f495fcbd57bc55167850dc3
