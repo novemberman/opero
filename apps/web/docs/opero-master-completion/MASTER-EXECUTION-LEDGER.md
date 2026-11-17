@@ -34,10 +34,24 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | M14 | Live Korapay + governed AI acceptance | PARTIAL / rehearsal PASS | Collection+fulfil PASS; settlement UNVERIFIED; governed AI on rehearsal `69e0688…`; prod AI off |
 | M15 | Operational readiness / restricted pilot | LOCAL foundations **PASS** (M15-R1) / **NO-GO** pilot | See `M15-R1-OPERATIONAL-BLOCKER-CLOSURE.md` |
 | M15-R1 | Operational blocker closure | LOCAL **PASS** / prod **unchanged** / pilot **NO-GO** | Worker/ClamAV/queue ops; UptimeRobot pack; Korapay adapters |
+| M15-R2 | Production observability release | Phases 1–2 **PASS** / deploy **BLOCKED** | Release `bab536e…`; images built; awaiting AUTHORIZE phrase |
 
 ---
 
 ## Change log
+
+### 2026-11-17 — M15-R2 production observability release (BLOCKED on deploy auth)
+
+**Scope:** Prepare and gate production deploy of M15-R1 observability (API+worker only). No customer traffic, payments, live AI, UptimeRobot Activate, or flag changes.
+
+**Release SHA:** `bab536e034e22582d788d91aaf4ff134e8c13759`  
+**Images (local, not deployed):** API `sha256:2b3718acc75aaac01ddf1c28c7e772e14a56f93b20614ab3947e1b32f608a7a1` · Worker `sha256:f7577b0e7524dc2d1afb838bbbe92172a356549c1f38a55636400c7bf363bafb`
+
+**Phase 2 safety:** emergencies ON; registration OFF; live pilot OFF; synthetic issuance OFF; AI provider unset (mock); queues empty. `/ops/status` requires token (401).
+
+**Deploy:** **NOT EXECUTED** — missing `AUTHORIZE OPERO M15-R2 PRODUCTION OBSERVABILITY DEPLOYMENT`.
+
+**Deliverable:** `M15-R2-PRODUCTION-OBSERVABILITY-ACCEPTANCE.md` — **BLOCKED**.
 
 ### 2026-11-17 — M15-R1 operational blocker closure (LOCAL PASS / pilot NO-GO)
 
