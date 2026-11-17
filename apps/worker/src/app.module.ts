@@ -7,6 +7,7 @@ import { parseWorkerEnv, type WorkerEnv } from "./config/env";
 import { DiagnosticsModule } from "./diagnostics/diagnostics.module";
 import { DocumentsModule } from "./documents/documents.module";
 import { ExampleModule } from "./example/example.module";
+import { OpsModule } from "./ops/ops.module";
 import { ReportsModule } from "./reports/reports.module";
 
 @Module({
@@ -24,6 +25,20 @@ import { ReportsModule } from "./reports/reports.module";
         return {
           pinoHttp: {
             level,
+            // Parity with API logger — worker jobs must not emit secrets/tokens.
+            redact: {
+              paths: [
+                "req.headers.authorization",
+                "req.headers.cookie",
+                "req.body.password",
+                "req.body.token",
+                "req.body.csrfToken",
+                "KORAPAY_SECRET_KEY",
+                "OPENAI_API_KEY",
+                'res.headers["set-cookie"]',
+              ],
+              censor: "[Redacted]",
+            },
             transport:
               nodeEnv === "development"
                 ? {
@@ -47,6 +62,7 @@ import { ReportsModule } from "./reports/reports.module";
       }),
     }),
     ExampleModule,
+    OpsModule,
     DocumentsModule,
     DiagnosticsModule,
     AiModule,

@@ -1,4 +1,4 @@
-export { ClamAvScanner } from "./clamav.scanner.js";
+export { ClamAvScanner, type ClamAvPingResult } from "./clamav.scanner.js";
 export { ensureBuckets } from "./ensure-buckets.js";
 export { FilesystemObjectStorage } from "./filesystem.storage.js";
 export { MemoryObjectStorage } from "./memory.storage.js";

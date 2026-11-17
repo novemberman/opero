@@ -1,21 +1,25 @@
 # Defect Register
 
-**Updated:** 2026-11-17 (M14-B5 governor rehearsal acceptance)  
+**Updated:** 2026-11-17 (M15-R1 operational blocker closure)  
 **Status key:** OPEN / FIXED_LOCAL / PARTIAL_LOCAL / BLOCKED_EXTERNAL / ACCEPTED_RISK / DEFERRED
 
 | ID | Sev | Title | Status | Evidence / notes |
 |----|-----|-------|--------|------------------|
-| D-P0-006 | P0 | Rehearsal live OpenAI ran without cost governor (stale image + false `APP_VERSION`) | FIXED_LOCAL | Root: image `fe46e221` while `APP_VERSION` stamped `9f292f3`. Repair committed `7ba4e11…`; rehearsal worker rebuilt `69e0688…` digest `sha256:304d5061…`; mock acceptance PASS. See `M14-B5-GOVERNOR-REHEARSAL-ACCEPTANCE.md`. API image still pre-repair until separately authorized. |
-| D-P1-016 | P1 | Live OpenAI credentials / provider unset in production | BLOCKED_EXTERNAL | API+worker (and rehearsal): `AI_PROVIDER`/`OPENAI_*` absent → mock. Blocks M14-B execute. Prep: `M14-B-LIVE-AI-ACCEPTANCE-PREFLIGHT.md`. |
-| D-P1-017 | P1 | Korapay Live merchant dashboard / bank payout unverified | PARTIAL_LOCAL | Owner attested KYC/webhook before M14-A; live `charge.success` signed webhook **PASS** on `opero_6c6ee737…`. **Merchant bank payout** still UNVERIFIED via Opero. See `M14-A-LIVE-KORAPAY-PILOT-ACCEPTANCE.md`. |
+| D-P0-006 | P0 | Rehearsal live OpenAI ran without cost governor (stale image + false `APP_VERSION`) | FIXED_LOCAL | Root: image `fe46e221` while `APP_VERSION` stamped `9f292f3`. Repair committed `7ba4e11…`; rehearsal worker+API rebuilt `69e0688…`; M14-B6B governed live PASS. **Production** API/worker still not on governor RC — see M15-03. |
+| D-P1-018 | P1 | External monitoring / alert destinations not activated | PARTIAL_LOCAL | M15-R1: durable worker heartbeat + ClamAV + oldest-job/DLQ on `/ops/status`; UptimeRobot activation pack ready (`deploy/ops/uptimerobot-activation.md`). **External Activate still owner-pending** — no monitors created/activated. |
+| D-P1-020 | P1 | Worker heartbeat / ClamAV / queue age not ops-detectable | FIXED_LOCAL | M15-R1: Redis heartbeat + ClamAV ping status; classifiers + deduped alerts; unit/IT PASS. Deploy pending with API+worker. |
+| D-P2-010 | P2 | Worker pino logger lacked secret redaction paths | FIXED_LOCAL | M15 follow-up: worker `LoggerModule` redact parity with API (`OPENAI_API_KEY` included). Ops payload uses `redactSensitive`. Deploy pending. |
+| D-P1-019 | P1 | Production AI governor RC + `m14b` migration not deployed | OPEN | Prerequisite for any prod AI; template in `deploy/ops/production-ai-rollout.template.env`. M15-03. |
+| D-P1-016 | P1 | Live OpenAI credentials / provider unset in production | ACCEPTED_RISK | Intentionally absent; keep until separate prod live-AI auth. M15-03. |
+| D-P1-017 | P1 | Korapay Live merchant dashboard / bank payout unverified | PARTIAL_LOCAL | Collection+fulfil PASS (`opero_6c6ee737…`). Settlement/payout still **UNVERIFIED**. M15-R1: provider adapters with explicit UNSUPPORTED/UNAUTHORIZED + owner checklist; no fabricated settlement; no Prisma Settlement/Payout (unjustified). |
 | D-P1-015 | P1 | Korapay post-payment redirect 404 (`/billing/return`) | FIXED_LOCAL | Fixed in `e3c676b`; production API+web M13-B3. |
-| D-P1-003 | P1 | Korapay hosted checkout / settlement unverified | PARTIAL_LOCAL | Sandbox Gate C PASS; **live collection+webhook+fulfill PASS** (M14-A `opero_6c6ee737…`). Merchant **payout** still UNVERIFIED. Redirect UX fixed under D-P1-015. |
+| D-P1-003 | P1 | Korapay hosted checkout / settlement unverified | PARTIAL_LOCAL | Sandbox Gate C PASS; **live collection+webhook+fulfill PASS** (M14-A). Merchant **settlement/payout** still UNVERIFIED (M15-R1 adapters + checklist). |
 | D-P1-014 | P1 | No production-safe synthetic entitlement grant/revoke API (M12-F BLOCKED) | FIXED_LOCAL | M12-G ops dual-token `/ops/synthetic-entitlements` (+ revoke); separate MANUAL grants for `xray.report_generate` and `xray.pdf_download`; flag off by default; revoke-during-shutdown; IT PASS. Prod API deployed M12-H1; issuance OFF after M12-H2. |
 | D-P1-013 | P1 | M12-A expected BHS 46 ignored production `quality=LOW` reliability gate | ACCEPTED_RISK / DOCUMENTED | Prod run `ad64efd5-…` correctly **INSUFFICIENT_DATA** (reliability 0.4 < 0.50). Confirmation ≠ rewrite of extraction quality. score.v1 unchanged; regression tests added. See M12-C. |
 | D-P0-001 | P0 | Pilot Confirm clicks did not persist (0/18) | FIXED_LOCAL | Root cause: prod UX never POSTed. One-click **Confirm figure** + `submitExtractionReview`. Needs **web deploy** + owner re-confirm. One-figure diagnostic still FAIL on prod. |
 | D-P0-002 | P0 | False success on review without server ack | FIXED_LOCAL | Requires `lineItem` in response; shared submit helper. |
 | D-P1-012 | P1 | Playwright E2E cannot run on bare Hetzner host | FIXED_LOCAL | Mitigated: Docker `mcr.microsoft.com/playwright:v1.56.1-jammy` + host network; no Hetzner package changes. M4/M5 + review specs **5/5 PASS**. |
-| D-P2-009 | P2 | Live OpenAI interpretation unverified in this program | PARTIAL_LOCAL | M14-B3: one rehearsal live SUCCEEDED (`79d3ac0d-…`) but **ungoverned** (D-P0-006). Cost ledger UNVERIFIED. Governed re-probe blocked on M14-B4 deploy. |
+| D-P2-009 | P2 | Live OpenAI interpretation unverified in this program | PARTIAL_LOCAL | M14-B3 ungoverned historical run preserved (tokens **UNVERIFIED**). M14-B6B governed live SUCCEEDED on rehearsal `69e0688…` (~USD 0.001042). **Production** AI still off / not deployed (M15-03). |
 | D-P0-003 | P0 | Worker may set document `READY` while lines still PENDING | FIXED_LOCAL | Worker uses `materialMonetaryNeedsConfirmation`; diagnostics `createRun` belt refuses sticky READY with material PENDING. Documents IT PASS. Needs coordinated API+worker deploy. |
 | D-P0-004 | P0 | B2.2 concepts extractable but unused in KPI formulas | FIXED_LOCAL / DEFERRED | Advisory CF/equity identities in quality details when complete; do not gate `score.v1`. Standalone KPIs for investing/financing/net cash/share capital/RE/tax payable deferred. |
 | D-P0-005 | P0 | `xray.report_generate` entitlement never enforced | FIXED_LOCAL | Publish requires `xray.report_generate` after integrity gates; granted via `XRAY_PRO_ENTITLEMENTS` + OS plan migration. Draft/review remain free. Needs API deploy + migration. |

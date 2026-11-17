@@ -7,6 +7,16 @@ import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { parseApiEnv } from "../config/env";
 import { PRISMA_CLIENT } from "../database/database.constants";
+
+vi.mock("ioredis", () => {
+  class MockRedis {
+    connect = vi.fn().mockResolvedValue(undefined);
+    get = vi.fn().mockResolvedValue(null);
+    disconnect = vi.fn();
+  }
+  return { Redis: MockRedis };
+});
+
 import { OpsController } from "./ops.controller";
 
 function mockQueue() {
@@ -15,6 +25,7 @@ function mockQueue() {
     getActiveCount: vi.fn().mockResolvedValue(0),
     getFailedCount: vi.fn().mockResolvedValue(1),
     getDelayedCount: vi.fn().mockResolvedValue(0),
+    getJobs: vi.fn().mockResolvedValue([]),
   };
 }
 
@@ -77,9 +88,14 @@ describe("GET /api/v1/ops/status", () => {
     expect(response.body.pilot.publicRegistrationEnabled).toBe(false);
     expect(response.body.emergency.disableCheckout).toBe(false);
     expect(response.body.queues.documents.failed).toBe(1);
+    expect(response.body.queues.documents.oldestWaitingAgeSec).toBeNull();
     expect(response.body.paymentProvider).toBe("mock");
     expect(["ok", "fail"]).toContain(response.body.checks.redis);
+    expect(response.body.worker.heartbeat).toBeTruthy();
+    expect(response.body.clamav.status).toBe("skip");
+    expect(Array.isArray(response.body.alerts)).toBe(true);
     expect(String(JSON.stringify(response.body))).not.toMatch(/CSRF_SECRET|password|sk_/i);
+    expect(String(JSON.stringify(response.body))).not.toMatch(/127\.0\.0\.1|CLAMAV_HOST/i);
   });
 });
 

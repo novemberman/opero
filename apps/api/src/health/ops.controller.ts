@@ -10,8 +10,25 @@ import { ConfigService } from "@nestjs/config";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Throttle } from "@nestjs/throttler";
 import type { PrismaClient } from "@opero/database";
-import { AI_QUEUE, DIAGNOSTICS_QUEUE, DOCUMENTS_QUEUE, REPORTS_QUEUE } from "@opero/shared";
+import { ClamAvScanner } from "@opero/object-storage";
+import {
+  AI_QUEUE,
+  AlertDeduper,
+  buildOpsAlertEvents,
+  classifyClamAvHealth,
+  classifyWorkerHeartbeat,
+  CLAMAV_STATUS_REDIS_KEY,
+  DIAGNOSTICS_QUEUE,
+  DOCUMENTS_QUEUE,
+  emitDedupedOpsAlerts,
+  redactSensitive,
+  REPORTS_QUEUE,
+  WORKER_HEARTBEAT_REDIS_KEY,
+  type ClamAvProbeState,
+  type WorkerHeartbeatPayload,
+} from "@opero/shared";
 import type { Queue } from "bullmq";
+import { Redis } from "ioredis";
 import {
   resolveAppEnv,
   resolveEnableApiDocs,
@@ -31,18 +48,31 @@ type QueueDepths = {
   active: number;
   failed: number;
   delayed: number;
+  oldestWaitingAgeSec: number | null;
 };
+
+async function oldestWaitingAgeSec(queue: Queue): Promise<number | null> {
+  try {
+    const jobs = await queue.getJobs(["waiting", "delayed"], 0, 0, true);
+    const job = jobs[0];
+    if (!job?.timestamp) return null;
+    return Math.max(0, Math.floor((Date.now() - job.timestamp) / 1000));
+  } catch {
+    return null;
+  }
+}
 
 async function queueDepths(queue: Queue | undefined): Promise<QueueDepths | { error: string }> {
   if (!queue) return { error: "unavailable" };
   try {
-    const [waiting, active, failed, delayed] = await Promise.all([
+    const [waiting, active, failed, delayed, oldest] = await Promise.all([
       queue.getWaitingCount(),
       queue.getActiveCount(),
       queue.getFailedCount(),
       queue.getDelayedCount(),
+      oldestWaitingAgeSec(queue),
     ]);
-    return { waiting, active, failed, delayed };
+    return { waiting, active, failed, delayed, oldestWaitingAgeSec: oldest };
   } catch {
     // Never surface provider/driver error strings to anonymous scrapers.
     return { error: "probe_failed" };
@@ -108,6 +138,88 @@ export class OpsController {
     }
   }
 
+  private createRedisClient(): Redis {
+    return new Redis({
+      host: this.config.get("REDIS_HOST", { infer: true }),
+      port: this.config.get("REDIS_PORT", { infer: true }),
+      password: this.config.get("REDIS_PASSWORD", { infer: true }),
+      maxRetriesPerRequest: 1,
+      lazyConnect: true,
+      connectTimeout: 2_000,
+    });
+  }
+
+  private async readWorkerHeartbeat(): Promise<{
+    freshness: ReturnType<typeof classifyWorkerHeartbeat>;
+    version?: string;
+  }> {
+    const redis = this.createRedisClient();
+    try {
+      await redis.connect();
+      const raw = await redis.get(WORKER_HEARTBEAT_REDIS_KEY);
+      if (!raw) {
+        return { freshness: classifyWorkerHeartbeat(null) };
+      }
+      const parsed = JSON.parse(raw) as WorkerHeartbeatPayload;
+      return {
+        freshness: classifyWorkerHeartbeat(parsed.at),
+        version: typeof parsed.version === "string" ? parsed.version : undefined,
+      };
+    } catch {
+      return { freshness: classifyWorkerHeartbeat(null) };
+    } finally {
+      redis.disconnect();
+    }
+  }
+
+  private async readClamAvStatus(): Promise<ReturnType<typeof classifyClamAvHealth>> {
+    const driver = this.config.get("DOCUMENT_SCANNER_DRIVER", { infer: true });
+    if (driver === "mock") {
+      return classifyClamAvHealth({ state: "skip" });
+    }
+
+    const redis = this.createRedisClient();
+    let redisState: ClamAvProbeState | null = null;
+    let lastOkAt: string | null = null;
+    try {
+      await redis.connect();
+      const raw = await redis.get(CLAMAV_STATUS_REDIS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          state?: ClamAvProbeState;
+          lastOkAt?: string | null;
+        };
+        if (parsed.state) redisState = parsed.state;
+        lastOkAt = parsed.lastOkAt ?? null;
+      }
+    } catch {
+      // fall through to direct probe
+    } finally {
+      redis.disconnect();
+    }
+
+    if (redisState && redisState !== "skip") {
+      if (redisState === "ok") {
+        return classifyClamAvHealth({ state: "ok", lastOkAt });
+      }
+      return classifyClamAvHealth({ state: redisState, lastOkAt });
+    }
+
+    // Fallback direct ping (no host/port in response).
+    try {
+      const scanner = new ClamAvScanner(
+        this.config.get("CLAMAV_HOST", { infer: true }),
+        this.config.get("CLAMAV_PORT", { infer: true }),
+        5_000,
+      );
+      const ping = await scanner.ping(2_000);
+      if (ping.ok) return classifyClamAvHealth({ state: "ok", lastOkAt: new Date().toISOString() });
+      return classifyClamAvHealth({ state: ping.status });
+    } catch {
+      return classifyClamAvHealth({ state: "unavailable" });
+    }
+  }
+
   @Get("status")
   @Throttle({ default: { limit: 30, ttl: 60_000 } })
   async getStatus(
@@ -141,9 +253,47 @@ export class OpsController {
       reports: await queueDepths(this.reportsQueue),
     };
 
-    const status = checks.database === "ok" && checks.redis === "ok" ? "ok" : "degraded";
+    const [workerHb, clamav] = await Promise.all([
+      this.readWorkerHeartbeat(),
+      this.readClamAvStatus(),
+    ]);
 
-    return {
+    const queueSnapshots = Object.entries(queues).flatMap(([name, depth]) => {
+      if ("error" in depth) return [];
+      return [
+        {
+          name,
+          waiting: depth.waiting,
+          active: depth.active,
+          failed: depth.failed,
+          delayed: depth.delayed,
+          oldestWaitingAgeSec: depth.oldestWaitingAgeSec,
+        },
+      ];
+    });
+
+    const rawAlerts = buildOpsAlertEvents({
+      service: "api",
+      workerHeartbeat: workerHb.freshness,
+      clamav,
+      queues: queueSnapshots,
+    });
+    // Per-request dedupe proves classifier wiring; multi-instance scrapers should
+    // use Redis/provider native dedupe (see AlertDeduper docs).
+    const alerts = emitDedupedOpsAlerts(rawAlerts, new AlertDeduper());
+
+    const status =
+      checks.database === "ok" &&
+      checks.redis === "ok" &&
+      workerHb.freshness.status !== "stale" &&
+      workerHb.freshness.status !== "missing" &&
+      clamav.status !== "unavailable" &&
+      clamav.status !== "unhealthy" &&
+      clamav.status !== "stalled"
+        ? "ok"
+        : "degraded";
+
+    const body = {
       status,
       service: "api",
       timestamp: new Date().toISOString(),
@@ -198,8 +348,33 @@ export class OpsController {
       })(),
       checks,
       queues,
+      worker: {
+        heartbeat: {
+          status: workerHb.freshness.status,
+          ageSec: workerHb.freshness.ageSec,
+          lastSeenAt: workerHb.freshness.lastSeenAt,
+          version: workerHb.version ?? null,
+        },
+      },
+      clamav: {
+        status: clamav.status,
+        code: clamav.code,
+        message: clamav.message,
+      },
+      alerts: alerts.map((event) =>
+        redactSensitive({
+          domain: event.domain,
+          severity: event.severity,
+          code: event.code,
+          message: event.message,
+          occurredAt: event.occurredAt,
+          attributes: event.attributes ?? null,
+        }),
+      ),
       alertNote:
         "External notification recipients are not configured in-app. Wire Railway/uptime monitors to owner-approved contacts only.",
     };
+
+    return redactSensitive(body);
   }
 }

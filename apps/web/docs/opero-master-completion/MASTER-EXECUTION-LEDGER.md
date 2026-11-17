@@ -31,10 +31,41 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | M8 | Security / reliability | COMPLETE local audit | Shared-bucket plan only; no remap |
 | M9 | Comprehensive QA | COMPLETE composable + Docker PW | Live providers not claimed |
 | M10 | Release / commercial readiness | COMPLETE + stabilization | Internal P0 local FIXED; rehearsal GO; commercial NO-GO |
+| M14 | Live Korapay + governed AI acceptance | PARTIAL / rehearsal PASS | Collection+fulfil PASS; settlement UNVERIFIED; governed AI on rehearsal `69e0688…`; prod AI off |
+| M15 | Operational readiness / restricted pilot | LOCAL foundations **PASS** (M15-R1) / **NO-GO** pilot | See `M15-R1-OPERATIONAL-BLOCKER-CLOSURE.md` |
+| M15-R1 | Operational blocker closure | LOCAL **PASS** / prod **unchanged** / pilot **NO-GO** | Worker/ClamAV/queue ops; UptimeRobot pack; Korapay adapters |
 
 ---
 
 ## Change log
+
+### 2026-11-17 — M15-R1 operational blocker closure (LOCAL PASS / pilot NO-GO)
+
+**Scope:** Close actionable M15 gaps — durable worker heartbeat + ClamAV + queue age/DLQ alerts; UptimeRobot activation readiness (no Activate); Korapay settlement adapters with explicit unsupported states; quality gates. No production deploy/env change, no payments, no billable AI, no external monitor creation.
+
+**Baseline (read-only):** prod API `/health` ok + `/ready` ready + web `/health` ok; version stamp `31749a3…` **unchanged**.
+
+**Code:** `ops-monitoring` classifiers; worker `OpsHeartbeatService`; API `/ops/status` extensions; ClamAV `ping` (sanitized); `settlement-provider-adapter`; deploy ops UptimeRobot + alert-rule updates.
+
+**Gates:** shared 22, payments 36, object-storage 11, worker 63, ai 169, API health+mock-settle 5 PASS; typecheck+API/worker build PASS. No new migrations. Settlement/payout still **UNVERIFIED**. UptimeRobot Activate still owner-pending.
+
+**Deliverable:** `M15-R1-OPERATIONAL-BLOCKER-CLOSURE.md`
+
+**Verdict:** M15-R1 LOCAL OPERATIONAL BLOCKERS **PASS**; PRODUCTION PILOT READINESS **NO-GO**. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-17 — M15 operational readiness program (PARTIAL local / NO-GO pilot)
+
+**Scope:** Six workstreams — monitoring, Korapay reconciliation, production AI safety, data protection, customer ops, restricted pilot. Local helpers + docs + mock tests only. No production deploy, env mutation, payments, refunds, live AI, or customer invites.
+
+**Baseline (read-only):** prod API `/api/v1/health` ok + `/ready` ready; version stamp `31749a3…`; emergencies uploads/checkout still ON (disabled); public registration off; live pilot off; prod AI not enabled.
+
+**Deliverables:** `M15-01`…`M15-06`, `M15-OPERATIONAL-READINESS-MASTER-REPORT.md`; `packages/shared` ops-monitoring; `packages/payments` settlement-reconciliation; `deploy/ops/*` templates/runbooks.
+
+**Gates:** shared 19, payments 32, ai 169, focused API health/ops/checkout + billing mock IT PASS. Settlement/payout still **UNVERIFIED**. External monitors **not** activated.
+
+**Verdict:** M15 LOCAL READINESS **PARTIAL**; PRODUCTION PILOT READINESS **NO-GO**. **STOP FOR OWNER REVIEW.**
+
+**Follow-up (same day):** Inventory agents confirmed billing match/idempotency implemented vs settlement/payout absent in schema/clients; monitoring hooks present vs external Activate pending. Applied worker pino redact parity (`D-P2-010` FIXED_LOCAL); refreshed M15-01/02/04 evidence. AI-safety explore agent blocked by provider policy — M15-03 already complete from code/docs. Verdicts unchanged.
 
 ### 2026-11-17 — M14-B5 governor rehearsal deployment + mock acceptance (PASS)
 

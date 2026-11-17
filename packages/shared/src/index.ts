@@ -446,6 +446,35 @@ export const reportWorkflowBodySchema = z
 
 export type ReportWorkflowBody = z.infer<typeof reportWorkflowBodySchema>;
 
+export {
+  AlertDeduper,
+  alertDedupeKey,
+  alertSeverities,
+  buildOperationalEvent,
+  buildOpsAlertEvents,
+  classifyClamAvHealth,
+  classifyQueueBacklog,
+  classifyWorkerHeartbeat,
+  CLAMAV_STATUS_REDIS_KEY,
+  DEAD_LETTER_GROWTH_DELTA,
+  DEFAULT_ALERT_RULES,
+  DOMAIN_DEFAULT_SEVERITY,
+  emitDedupedOpsAlerts,
+  operationalDomains,
+  redactSensitive,
+  WORKER_HEARTBEAT_REDIS_KEY,
+  WORKER_HEARTBEAT_THRESHOLDS,
+  type AlertRule,
+  type AlertSeverity,
+  type ClamAvHealthClassification,
+  type ClamAvProbeState,
+  type OperationalDomain,
+  type OperationalEvent,
+  type OpsQueueSnapshot,
+  type WorkerHeartbeatFreshness,
+  type WorkerHeartbeatPayload,
+} from "./ops-monitoring";
+
 export const AI_QUEUE = "ai" as const;
 export const REPORTS_QUEUE = "reports" as const;
 

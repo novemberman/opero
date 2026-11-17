@@ -20,4 +20,12 @@ describe("malware scanners", () => {
     const result = await scanner.scan(Buffer.from("hello"));
     expect(result.verdict).toBe("UNAVAILABLE");
   });
+
+  it("ClamAV ping reports unavailable when host is unreachable", async () => {
+    const scanner = new ClamAvScanner("127.0.0.1", 1, 500);
+    const result = await scanner.ping(300);
+    expect(result.ok).toBe(false);
+    expect(result.status).toBe("unavailable");
+    expect(JSON.stringify(result)).not.toMatch(/127\.0\.0\.1|:1\b/);
+  });
 });

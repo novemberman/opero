@@ -1,0 +1,102 @@
+# Opero M15 — monitoring alert rules template (LOCAL / OWNER-APPROVED wiring only)
+# Do NOT purchase external monitors or change production alert destinations without authorization.
+# Source of severity taxonomy: packages/shared/src/ops-monitoring.ts
+
+version: 1
+service_probes:
+  api_health:
+    url: "${API_BASE_URL}/api/v1/health"
+    interval_sec: 60
+    fail_threshold: 2
+    severity: P1
+  api_ready:
+    url: "${API_BASE_URL}/api/v1/ready"
+    interval_sec: 60
+    fail_threshold: 2
+    severity: P1
+  web_origin:
+    url: "${WEB_BASE_URL}/"
+    interval_sec: 60
+    fail_threshold: 2
+    severity: P1
+  ops_status:
+    url: "${API_BASE_URL}/api/v1/ops/status"
+    headers:
+      X-Ops-Token: "${OPS_STATUS_TOKEN}"
+    interval_sec: 120
+    severity: P1
+    note: "Requires OPS_STATUS_TOKEN when configured; surfaces queues + emergency flags"
+
+severity_policy:
+  P0:
+    description: Financial integrity, cross-tenant exposure, unauthorized payment, ungoverned AI
+    route: page
+    ack_sla_minutes: 15
+  P1:
+    description: Core outage, failed fulfilment, widespread processing failure
+    route: page
+    ack_sla_minutes: 30
+  P2:
+    description: Degraded performance, elevated errors, delayed processing
+    route: ticket
+    ack_sla_minutes: 240
+  P3:
+    description: Non-critical operational warnings
+    route: digest
+    ack_sla_minutes: 1440
+
+rules:
+  - id: financial_integrity
+    severity: P0
+    signal: payment_entitlement_mismatch_or_duplicate_fulfilment
+  - id: tenant_isolation
+    severity: P0
+    signal: cross_tenant_access
+  - id: korapay_webhook
+    severity: P0
+    signal: signature_fail_spike_or_unmatched_success
+  - id: payment_fulfilment
+    severity: P0
+    signal: verified_payment_unfulfilled
+  - id: ai_budget
+    severity: P0
+    signal: budget_exhaustion_or_ungoverned_live_call
+  - id: emergency_switch
+    severity: P0
+    signal: unexpected_flag_change
+  - id: api_uptime
+    severity: P1
+    signal: health_or_ready_fail
+  - id: worker_heartbeat
+    severity: P1
+    signal: redis_key_opero_ops_worker_heartbeat_missing_or_age_gt_300s
+    soft_stale_p2_sec: 90
+    hard_stale_p1_sec: 300
+  - id: clamav
+    severity: P1
+    signal: unavailable_unhealthy_or_stalled_via_worker_redis_or_ops_ping
+  - id: queue_backlog
+    severity: P2
+    signal: waiting_gt_100_or_oldest_age_gt_900s
+  - id: failed_jobs
+    severity: P2
+    signal: failed_depth_elevated
+  - id: dead_letter_growth
+    severity: P1
+    signal: failed_depth_delta_gte_5
+
+deduplication:
+  default_window_sec: 300
+  note: "In-process AlertDeduper for tests; production scrapers should use Redis or provider native dedupe"
+
+log_redaction:
+  module: "@opero/shared#redactSensitive"
+  never_log:
+    - secrets
+    - bearer_tokens
+    - sk_live_keys
+    - customer_bank_details
+
+external_destinations:
+  status: NOT_CONFIGURED
+  instruction: "Owner must authorize paging/email/Slack destinations before activation"

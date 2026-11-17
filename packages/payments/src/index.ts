@@ -37,6 +37,31 @@ export {
   korapayAmountMajor,
 } from "./korapay-urls.js";
 
+export {
+  buildDailyReconciliationReport,
+  computeExpectedNetMinor,
+  evaluateSettlementLayers,
+  matchChargeToLedger,
+  refundEntitlementRule,
+  type ChargeRecord,
+  type ChargeReconciliationResult,
+  type DailyReconciliationReport,
+  type PaymentLedgerRow,
+  type PayoutEvidenceRecord,
+  type PayoutHint,
+  type ProviderCapabilityResult,
+  type ReconciliationException,
+  type SettlementBatchHint,
+  type SettlementEvidenceRecord,
+} from "./settlement-reconciliation.js";
+
+export {
+  createSettlementProviderAdapter,
+  KorapaySettlementReadAdapter,
+  UnsupportedKorapaySettlementAdapter,
+  type SettlementProviderAdapter,
+} from "./settlement-provider-adapter.js";
+
 import { KorapayProvider } from "./providers/korapay.js";
 import { MockKorapayProvider } from "./providers/mock.js";
 import type { PaymentProvider } from "./providers/types.js";
