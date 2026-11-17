@@ -10,6 +10,34 @@ export {
   type AiContextScoreInput,
 } from "./context.js";
 export {
+  AI_ACCEPTANCE_ALLOWED_MODELS,
+  AI_ACCEPTANCE_DEFAULTS,
+  AI_ACCEPTANCE_MODEL_PRICES_USD_PER_MTOK,
+  MemoryAcceptanceBudgetStore,
+  assertAcceptanceConfigValid,
+  estimateCostMicroUsd,
+  estimateInputTokensForContext,
+  estimateTokensFromText,
+  isAcceptanceAllowedModel,
+  parseAcceptanceBudgetConfig,
+  priceForAcceptanceModel,
+  usdToMicro,
+  validateAcceptancePreflight,
+  type AcceptanceBudgetConfig,
+  type AcceptanceBudgetStore,
+  type AcceptanceReservation,
+  type AcceptanceReservationRequest,
+  type AcceptanceSettleInput,
+  type AiAcceptanceAllowedModel,
+  type MicroUsd,
+} from "./acceptance-budget.js";
+export {
+  acceptanceAuditsFromError,
+  interpretWithAcceptanceGuard,
+  type AcceptanceGuardAudit,
+  type AiProviderErrorWithAcceptanceAudits,
+} from "./acceptance-guard.js";
+export {
   createAiProvider,
   createAiProviderFromEnv,
   type CreateAiProviderOptions,
@@ -62,6 +90,7 @@ export {
   type AiProviderErrorCode,
   type AiProviderName,
   type AiProviderPort,
+  type AiTokenUsage,
   type AiQualityFact,
   type AiScoreComponentFact,
   type AiScoreFact,

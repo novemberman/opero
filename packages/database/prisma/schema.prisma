@@ -309,6 +309,7 @@ model Organization {
   readinessAssessments       DiagnosticReadinessAssessment[]
   evidenceReconciliations    EvidenceReconciliation[]
   aiInterpretationRuns       AIInterpretationRun[]
+  aiAcceptanceProviderCalls  AiAcceptanceProviderCall[]
   xrayReports                XRayReport[]
   reportAccessEvents         ReportAccessEvent[]
   checkoutIntents            CheckoutIntent[]
@@ -1096,6 +1097,34 @@ model AIInterpretationVersion {
   @@unique([aiInterpretationRunId, versionNumber])
   @@index([organizationId])
   @@map("ai_interpretation_versions")
+}
+
+/// M14-B isolated live-AI acceptance budget ledger. Rows are provider-call
+/// reservations; RESERVED + SETTLED count toward the hard request/spend caps.
+model AiAcceptanceProviderCall {
+  id                    String   @id @default(uuid()) @db.Uuid
+  organizationId        String   @map("organization_id") @db.Uuid
+  diagnosticRunId       String   @map("diagnostic_run_id") @db.Uuid
+  aiInterpretationRunId String   @map("ai_interpretation_run_id") @db.Uuid
+  /// RESERVED | SETTLED | RELEASED
+  status                String
+  model                 String
+  estimatedInputTokens  Int      @map("estimated_input_tokens")
+  estimatedOutputTokens Int      @map("estimated_output_tokens")
+  estimatedCostMicroUsd Int      @map("estimated_cost_micro_usd")
+  actualInputTokens     Int?     @map("actual_input_tokens")
+  actualOutputTokens    Int?     @map("actual_output_tokens")
+  actualCostMicroUsd    Int?     @map("actual_cost_micro_usd")
+  errorCode             String?  @map("error_code")
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([organizationId, diagnosticRunId])
+  @@index([aiInterpretationRunId])
+  @@map("ai_acceptance_provider_calls")
 }
 
 model XRayReport {

@@ -9,6 +9,10 @@ import { assertTenantJobContext } from "../tenant/job-context";
 import { AI_INTERPRET_JOB, AI_QUEUE_NAME, PRISMA_CLIENT } from "./ai.constants";
 import { executeAiInterpretation } from "./execute-ai-interpretation";
 
+function optionalEnvNumber(value: number | undefined): string | undefined {
+  return value === undefined ? undefined : String(value);
+}
+
 @Processor(AI_QUEUE_NAME)
 export class AiInterpretProcessor extends WorkerHost {
   private readonly logger = new Logger(AiInterpretProcessor.name);
@@ -44,6 +48,24 @@ export class AiInterpretProcessor extends WorkerHost {
           OPENAI_MODEL: this.config.get("OPENAI_MODEL", { infer: true }),
           OPENAI_BASE_URL: this.config.get("OPENAI_BASE_URL", { infer: true }),
           AI_TIMEOUT_MS: String(this.config.get("AI_TIMEOUT_MS", { infer: true })),
+          AI_ACCEPTANCE_MODE: this.config.get("AI_ACCEPTANCE_MODE", { infer: true })
+            ? "true"
+            : "false",
+          AI_ACCEPTANCE_DIAGNOSTIC_IDS: this.config.get("AI_ACCEPTANCE_DIAGNOSTIC_IDS", {
+            infer: true,
+          }),
+          AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS: optionalEnvNumber(
+            this.config.get("AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS", { infer: true }),
+          ),
+          AI_ACCEPTANCE_MAX_SPEND_USD: optionalEnvNumber(
+            this.config.get("AI_ACCEPTANCE_MAX_SPEND_USD", { infer: true }),
+          ),
+          AI_ACCEPTANCE_MAX_INPUT_TOKENS: optionalEnvNumber(
+            this.config.get("AI_ACCEPTANCE_MAX_INPUT_TOKENS", { infer: true }),
+          ),
+          AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: optionalEnvNumber(
+            this.config.get("AI_ACCEPTANCE_MAX_OUTPUT_TOKENS", { infer: true }),
+          ),
         },
       },
       job.data,

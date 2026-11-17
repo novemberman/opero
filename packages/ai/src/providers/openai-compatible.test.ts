@@ -73,6 +73,7 @@ describe("OpenAiCompatibleProvider", () => {
       model: "served-model-1",
       promptVersion: PROMPT_VERSION,
       isSimulated: false,
+      usage: null,
     });
 
     expect(calls).toHaveLength(1);

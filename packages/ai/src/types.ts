@@ -80,6 +80,11 @@ export type AiInterpretationContext = {
   allowedFindingIds: string[];
 };
 
+export type AiTokenUsage = {
+  inputTokens: number;
+  outputTokens: number;
+};
+
 export type AiInterpretationResult = {
   narrative: AiNarrative;
   provider: AiProviderName;
@@ -87,6 +92,11 @@ export type AiInterpretationResult = {
   promptVersion: string;
   /** True when no live model produced the narrative. Must be surfaced to readers. */
   isSimulated: boolean;
+  /**
+   * Provider-reported token usage when available. Acceptance mode fail-closes
+   * when a live call returns without usable usage.
+   */
+  usage?: AiTokenUsage | null;
 };
 
 export interface AiProviderPort {

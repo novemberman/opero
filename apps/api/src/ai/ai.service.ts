@@ -13,6 +13,8 @@ import {
   buildAiContext,
   checkNarrativeGrounding,
   classifyGroundingResult,
+  isAcceptanceAllowedModel,
+  parseAcceptanceBudgetConfig,
 } from "@opero/ai";
 import type { Prisma, PrismaClient } from "@opero/database";
 import type { AiInterpretJobPayload, EditAiInterpretationBody } from "@opero/shared";
@@ -41,11 +43,14 @@ export class AiService {
     const shareStructuredContext = this.config.get("AI_SHARE_STRUCTURED_CONTEXT", {
       infer: true,
     });
+    const acceptanceMode = this.config.get("AI_ACCEPTANCE_MODE", { infer: true });
     return {
       provider,
       /** The mock provider assembles text by fixed rules; it is not a live model. */
       simulated: provider === "mock",
       shareStructuredContext,
+      /** Isolated live-AI acceptance governor; default false — production unchanged. */
+      acceptanceMode,
       available: shareStructuredContext,
       reason: shareStructuredContext ? null : AI_SHARING_DISABLED_MESSAGE,
     };
@@ -63,6 +68,41 @@ export class AiService {
         message: AI_SHARING_DISABLED_MESSAGE,
         code: "AI_CONTEXT_SHARING_DISABLED",
       });
+    }
+
+    const acceptanceMode = this.config.get("AI_ACCEPTANCE_MODE", { infer: true });
+    if (acceptanceMode) {
+      const acceptance = parseAcceptanceBudgetConfig({
+        AI_ACCEPTANCE_MODE: "true",
+        AI_ACCEPTANCE_DIAGNOSTIC_IDS: this.config.get("AI_ACCEPTANCE_DIAGNOSTIC_IDS", {
+          infer: true,
+        }),
+        AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS: String(
+          this.config.get("AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS", { infer: true }),
+        ),
+        AI_ACCEPTANCE_MAX_SPEND_USD: String(
+          this.config.get("AI_ACCEPTANCE_MAX_SPEND_USD", { infer: true }),
+        ),
+        AI_ACCEPTANCE_MAX_INPUT_TOKENS: String(
+          this.config.get("AI_ACCEPTANCE_MAX_INPUT_TOKENS", { infer: true }),
+        ),
+        AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: String(
+          this.config.get("AI_ACCEPTANCE_MAX_OUTPUT_TOKENS", { infer: true }),
+        ),
+      });
+      if (!acceptance.allowedDiagnosticIds.includes(input.diagnosticRunId)) {
+        throw new BadRequestException({
+          message: "Diagnostic run is not on the synthetic AI acceptance allowlist",
+          code: "AI_ACCEPTANCE_DIAGNOSTIC_DENIED",
+        });
+      }
+      const model = this.config.get("OPENAI_MODEL", { infer: true });
+      if (!model || !isAcceptanceAllowedModel(model)) {
+        throw new BadRequestException({
+          message: "AI acceptance mode allowlists only gpt-4o-mini",
+          code: "AI_ACCEPTANCE_MODEL_DENIED",
+        });
+      }
     }
 
     const diagnosticRun = await this.prisma.diagnosticRun.findFirst({
@@ -114,9 +154,15 @@ export class AiService {
 
     let bullJobId: string;
     try {
+      const maxRetries = this.config.get("AI_MAX_RETRIES", { infer: true });
+      // Acceptance mode: each provider attempt consumes the global 3-call budget;
+      // keep queue attempts within that ceiling (retries still consume allowance).
+      const attempts = acceptanceMode
+        ? Math.min(maxRetries + 1, this.config.get("AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS", { infer: true }))
+        : maxRetries + 1;
       const job = await this.queue.add(AI_INTERPRET_JOB, payload, {
         jobId: run.id,
-        attempts: this.config.get("AI_MAX_RETRIES", { infer: true }) + 1,
+        attempts,
         backoff: { type: "exponential", delay: 2000 },
         removeOnComplete: 100,
         removeOnFail: 200,
@@ -147,7 +193,11 @@ export class AiService {
       organizationId: input.organizationId,
       actorUserId: input.actor.id,
       requestId: input.requestId,
-      metadata: { diagnosticRunId: diagnosticRun.id, provider },
+      metadata: {
+        diagnosticRunId: diagnosticRun.id,
+        provider,
+        acceptanceMode,
+      },
     });
 
     return queued;

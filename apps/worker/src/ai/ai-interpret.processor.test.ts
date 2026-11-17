@@ -106,6 +106,12 @@ describe("AiInterpretProcessor", () => {
         OPENAI_MODEL: undefined,
         OPENAI_BASE_URL: undefined,
         AI_TIMEOUT_MS: "30000",
+        AI_ACCEPTANCE_MODE: "false",
+        AI_ACCEPTANCE_DIAGNOSTIC_IDS: undefined,
+        AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS: undefined,
+        AI_ACCEPTANCE_MAX_SPEND_USD: undefined,
+        AI_ACCEPTANCE_MAX_INPUT_TOKENS: undefined,
+        AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: undefined,
       },
     });
   });

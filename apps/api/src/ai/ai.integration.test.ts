@@ -113,6 +113,7 @@ describe("AI interpretation integration", () => {
       provider: "mock",
       simulated: true,
       shareStructuredContext: true,
+      acceptanceMode: false,
       available: true,
       reason: null,
     });

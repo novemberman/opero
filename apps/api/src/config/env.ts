@@ -68,6 +68,17 @@ export const apiEnvSchema = z
     AI_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(30_000),
     AI_MAX_RETRIES: z.coerce.number().int().min(0).max(5).default(1),
     AI_SHARE_STRUCTURED_CONTEXT: boolFromEnv.default(true),
+    /**
+     * M14-B isolated live-AI acceptance budget mode. Default false.
+     * When true: gpt-4o-mini allowlist, synthetic diagnostic allowlist,
+     * max 3 provider requests (incl. retries), max $5 estimated spend.
+     */
+    AI_ACCEPTANCE_MODE: boolFromEnv.default(false),
+    AI_ACCEPTANCE_DIAGNOSTIC_IDS: z.string().optional(),
+    AI_ACCEPTANCE_MAX_PROVIDER_REQUESTS: z.coerce.number().int().min(1).max(3).default(3),
+    AI_ACCEPTANCE_MAX_SPEND_USD: z.coerce.number().positive().max(5).default(5),
+    AI_ACCEPTANCE_MAX_INPUT_TOKENS: z.coerce.number().int().min(100).max(128_000).default(12_000),
+    AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(1).max(16_384).default(4_000),
     PAYMENT_PROVIDER: z.enum(["mock", "korapay"]).default("mock"),
     KORAPAY_SECRET_KEY: z.string().min(8).optional(),
     KORAPAY_PUBLIC_KEY: z.string().min(8).optional(),
@@ -259,6 +270,35 @@ export const apiEnvSchema = z
           code: "custom",
           path: ["OPENAI_API_KEY"],
           message: "OPENAI_API_KEY and OPENAI_MODEL are required when AI_PROVIDER=openai",
+        });
+      }
+    }
+    if (env.AI_ACCEPTANCE_MODE) {
+      const ids = (env.AI_ACCEPTANCE_DIAGNOSTIC_IDS ?? "")
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean);
+      if (ids.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AI_ACCEPTANCE_DIAGNOSTIC_IDS"],
+          message:
+            "AI_ACCEPTANCE_DIAGNOSTIC_IDS must list at least one synthetic diagnostic UUID when AI_ACCEPTANCE_MODE=true",
+        });
+      }
+      if (env.OPENAI_MODEL && env.OPENAI_MODEL !== "gpt-4o-mini") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["OPENAI_MODEL"],
+          message: "AI acceptance mode allowlists only OPENAI_MODEL=gpt-4o-mini",
+        });
+      }
+      // Acceptance mode must not silently expand retry budget past the 3-call cap.
+      if (env.AI_MAX_RETRIES > 2) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AI_MAX_RETRIES"],
+          message: "AI_MAX_RETRIES must be <= 2 when AI_ACCEPTANCE_MODE=true (max 3 provider attempts)",
         });
       }
     }

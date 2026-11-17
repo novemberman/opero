@@ -1,5 +1,7 @@
 import {
   AiProviderError,
+  MemoryAcceptanceBudgetStore,
+  MockAiProvider,
   emptyNarrativeSections,
   PROMPT_VERSION,
   SIMULATED_NOTICE,
@@ -653,5 +655,102 @@ describe("executeAiInterpretation", () => {
     expect(db.writes).toEqual([]);
     expect(db.aiRun().status).toBe("QUEUED");
     expect(db.state.versions).toEqual([]);
+  });
+
+  it("acceptance mode reserves budget, audits, and succeeds with gpt-4o-mini mock", async () => {
+    const db = fakeDatabase();
+    const ledger = new MemoryAcceptanceBudgetStore({ maxProviderRequests: 3, maxSpendUsd: 5 });
+    const settings: AiExecutionSettings = {
+      shareStructuredContext: true,
+      providerEnv: {
+        AI_PROVIDER: "mock",
+        AI_ACCEPTANCE_MODE: "true",
+        AI_ACCEPTANCE_DIAGNOSTIC_IDS: DIAGNOSTIC_RUN,
+        OPENAI_MODEL: "gpt-4o-mini",
+      },
+      createProvider: () =>
+        new MockAiProvider({
+          model: "gpt-4o-mini",
+          usage: { inputTokens: 100, outputTokens: 40 },
+        }),
+      acceptanceBudgetStore: ledger,
+    };
+
+    await expect(
+      executeAiInterpretation(db.prisma, settings, job, { finalAttempt: true }),
+    ).resolves.toBe("SUCCEEDED");
+
+    expect(await ledger.countConsumedRequests()).toBe(1);
+    expect(db.state.audits.map((a) => a.action)).toEqual([
+      "ai.acceptance_provider_call_reserved",
+      "ai.acceptance_provider_call_settled",
+      "ai.interpretation_completed",
+    ]);
+    expect(JSON.stringify(db.state.audits)).not.toMatch(/sk-|api[_-]?key|Bearer\s/i);
+  });
+
+  it("acceptance mode records timeout audits and consumes allowance", async () => {
+    const db = fakeDatabase();
+    const ledger = new MemoryAcceptanceBudgetStore({ maxProviderRequests: 3, maxSpendUsd: 5 });
+    const settings: AiExecutionSettings = {
+      shareStructuredContext: true,
+      providerEnv: {
+        AI_PROVIDER: "mock",
+        AI_ACCEPTANCE_MODE: "true",
+        AI_ACCEPTANCE_DIAGNOSTIC_IDS: DIAGNOSTIC_RUN,
+        OPENAI_MODEL: "gpt-4o-mini",
+      },
+      createProvider: () =>
+        new MockAiProvider({
+          model: "gpt-4o-mini",
+          error: new AiProviderError("TIMEOUT", "provider timed out"),
+        }),
+      acceptanceBudgetStore: ledger,
+    };
+
+    await expect(
+      executeAiInterpretation(db.prisma, settings, job, { finalAttempt: true }),
+    ).resolves.toBe("UNAVAILABLE");
+
+    expect(await ledger.countConsumedRequests()).toBe(1);
+    expect(ledger.snapshot()[0]?.errorCode).toBe("TIMEOUT");
+    expect(db.state.audits.map((a) => a.action)).toEqual([
+      "ai.acceptance_provider_call_reserved",
+      "ai.acceptance_provider_call_failed",
+      "ai.interpretation_unavailable",
+    ]);
+  });
+
+  it("acceptance mode denies non-allowlisted model before any provider call", async () => {
+    const db = fakeDatabase();
+    const ledger = new MemoryAcceptanceBudgetStore({ maxProviderRequests: 3, maxSpendUsd: 5 });
+    let called = 0;
+    const settings: AiExecutionSettings = {
+      shareStructuredContext: true,
+      providerEnv: {
+        AI_PROVIDER: "mock",
+        AI_ACCEPTANCE_MODE: "true",
+        AI_ACCEPTANCE_DIAGNOSTIC_IDS: DIAGNOSTIC_RUN,
+        OPENAI_MODEL: "gpt-4o",
+      },
+      createProvider: () => ({
+        name: "mock",
+        async interpret() {
+          called += 1;
+          throw new Error("must not be called");
+        },
+      }),
+      acceptanceBudgetStore: ledger,
+    };
+
+    await expect(
+      executeAiInterpretation(db.prisma, settings, job, { finalAttempt: true }),
+    ).resolves.toBe("UNAVAILABLE");
+
+    expect(called).toBe(0);
+    expect(await ledger.countConsumedRequests()).toBe(0);
+    expect(db.state.audits.some((a) => a.action === "ai.acceptance_provider_call_denied")).toBe(
+      true,
+    );
   });
 });

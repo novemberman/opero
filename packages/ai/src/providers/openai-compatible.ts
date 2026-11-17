@@ -48,7 +48,11 @@ function resolveEndpoint(baseUrl: string): string {
   return `${url.origin}${url.pathname.replace(/\/+$/, "")}/chat/completions`;
 }
 
-function readCompletion(body: string): { content: string; model: string | null } {
+function readCompletion(body: string): {
+  content: string;
+  model: string | null;
+  usage: { inputTokens: number; outputTokens: number } | null;
+} {
   let payload: unknown;
   try {
     payload = JSON.parse(body);
@@ -57,13 +61,25 @@ function readCompletion(body: string): { content: string; model: string | null }
   }
   const root = payload as {
     model?: unknown;
+    usage?: { prompt_tokens?: unknown; completion_tokens?: unknown };
     choices?: Array<{ message?: { content?: unknown } } | null>;
   } | null;
   const content = root?.choices?.[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) {
     throw new AiProviderError("INVALID_RESPONSE", "AI provider response has no message content");
   }
-  return { content, model: typeof root?.model === "string" ? root.model : null };
+  const promptTokens = root?.usage?.prompt_tokens;
+  const completionTokens = root?.usage?.completion_tokens;
+  const usage =
+    typeof promptTokens === "number" &&
+    Number.isFinite(promptTokens) &&
+    promptTokens >= 0 &&
+    typeof completionTokens === "number" &&
+    Number.isFinite(completionTokens) &&
+    completionTokens >= 0
+      ? { inputTokens: Math.floor(promptTokens), outputTokens: Math.floor(completionTokens) }
+      : null;
+  return { content, model: typeof root?.model === "string" ? root.model : null, usage };
 }
 
 /**
@@ -117,6 +133,7 @@ export class OpenAiCompatibleProvider implements AiProviderPort {
         model: completion.model ?? this.model,
         promptVersion: PROMPT_VERSION,
         isSimulated: false,
+        usage: completion.usage,
       };
     } catch (error) {
       if (error instanceof AiOutputValidationError) {

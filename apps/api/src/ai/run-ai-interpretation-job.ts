@@ -1,11 +1,18 @@
 import {
   AiProviderError,
+  acceptanceAuditsFromError,
   buildAiContext,
   checkNarrativeGrounding,
   createAiProviderFromEnv,
+  interpretWithAcceptanceGuard,
+  parseAcceptanceBudgetConfig,
+  usdToMicro,
+  type AcceptanceBudgetStore,
+  type AcceptanceGuardAudit,
   type AiProviderPort,
 } from "@opero/ai";
 import type { Prisma, PrismaClient } from "@opero/database";
+import { PrismaAcceptanceBudgetStore } from "./acceptance-budget.prisma-store";
 
 export type AiExecutionJob = {
   organizationId: string;
@@ -18,10 +25,12 @@ export type AiExecutionJob = {
 export type AiExecutionSettings = {
   /** AI_SHARE_STRUCTURED_CONTEXT. When false nothing is sent to any provider. */
   shareStructuredContext: boolean;
-  /** AI_PROVIDER, OPENAI_* and AI_TIMEOUT_MS, as read by `createAiProviderFromEnv`. */
+  /** AI_PROVIDER, OPENAI_* , AI_TIMEOUT_MS, AI_ACCEPTANCE_* as read by factories. */
   providerEnv: Record<string, string | undefined>;
   /** Overrides provider construction. Used by tests to avoid any network access. */
   createProvider?: (env: Record<string, string | undefined>) => AiProviderPort;
+  /** Overrides acceptance ledger (memory store in unit tests). */
+  acceptanceBudgetStore?: AcceptanceBudgetStore;
 };
 
 export type AiExecutionOutcome = "SUCCEEDED" | "FAILED" | "UNAVAILABLE" | "SKIPPED";
@@ -41,9 +50,6 @@ function stringList(value: unknown): string[] {
 }
 
 /**
- * In-process AI interpretation runner for integration tests. Mirrors
- * `apps/worker/src/ai/execute-ai-interpretation.ts`; keep the two in sync.
- *
  * Generates one AI interpretation version for a queued run.
  *
  * The provider only ever receives the context built by `buildAiContext` from
@@ -183,9 +189,53 @@ export async function executeAiInterpretation(
     });
 
     const provider = (settings.createProvider ?? createAiProviderFromEnv)(settings.providerEnv);
-    // The provider works on a copy, so nothing it does to the facts can
-    // influence the grounding check or anything stored below.
-    const result = await provider.interpret(structuredClone(context));
+    const acceptance = parseAcceptanceBudgetConfig(settings.providerEnv);
+    let result;
+    if (acceptance.enabled) {
+      const configuredModel = (settings.providerEnv.OPENAI_MODEL ?? "").trim();
+      const store =
+        settings.acceptanceBudgetStore ??
+        new PrismaAcceptanceBudgetStore(prisma, {
+          maxProviderRequests: acceptance.maxProviderRequests,
+          maxSpendMicroUsd: usdToMicro(acceptance.maxSpendUsd),
+        });
+      const persistAcceptanceAudits = async (audits: AcceptanceGuardAudit[]) => {
+        for (const audit of audits) {
+          await prisma.auditEvent.create({
+            data: {
+              organizationId,
+              actorUserId: job.actorUserId,
+              action: audit.action,
+              entityType: "ai_interpretation_run",
+              entityId: run.id,
+              requestId: job.correlationId ?? null,
+              metadata: audit.metadata as Prisma.InputJsonValue,
+            },
+          });
+        }
+      };
+      try {
+        const guarded = await interpretWithAcceptanceGuard({
+          config: acceptance,
+          store,
+          provider,
+          context: structuredClone(context),
+          organizationId,
+          diagnosticRunId: run.diagnosticRunId,
+          aiInterpretationRunId: run.id,
+          configuredModel,
+        });
+        await persistAcceptanceAudits(guarded.audits);
+        result = guarded.result;
+      } catch (error) {
+        await persistAcceptanceAudits(acceptanceAuditsFromError(error));
+        throw error;
+      }
+    } else {
+      // The provider works on a copy, so nothing it does to the facts can
+      // influence the grounding check or anything stored below.
+      result = await provider.interpret(structuredClone(context));
+    }
     // References, quoted figures and restricted wording, across claims and prose.
     const grounding = checkNarrativeGrounding(result, context);
 

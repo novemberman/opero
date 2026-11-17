@@ -1,11 +1,13 @@
 import { PROMPT_VERSION } from "../prompt.js";
 import { AI_OUTPUT_LIMITS, parseAiNarrative, type AiClaim } from "../schema.js";
-import type {
-  AiFindingFact,
-  AiInterpretationContext,
-  AiInterpretationResult,
-  AiMetricFact,
-  AiProviderPort,
+import {
+  AiProviderError,
+  type AiFindingFact,
+  type AiInterpretationContext,
+  type AiInterpretationResult,
+  type AiMetricFact,
+  type AiProviderPort,
+  type AiTokenUsage,
 } from "../types.js";
 
 export const MOCK_AI_MODEL = "mock-deterministic-v1";
@@ -16,6 +18,15 @@ export const SIMULATED_NOTICE =
 const RISK_SEVERITIES = new Set(["MEDIUM", "HIGH", "CRITICAL"]);
 
 const TREND_CODES = new Set(["REVENUE_GROWTH", "PROFIT_GROWTH", "NET_MARGIN_MOVEMENT"]);
+
+export type MockAiProviderOptions = {
+  /** Optional usage stamped on each result (acceptance-budget tests). */
+  usage?: AiTokenUsage | null;
+  /** Override reported model id (default mock-deterministic-v1). */
+  model?: string;
+  /** When set, interpret() throws this error instead of returning. */
+  error?: Error;
+};
 
 function clip(value: string, maxChars: number): string {
   return value.length <= maxChars ? value : `${value.slice(0, maxChars - 1).trimEnd()}…`;
@@ -72,8 +83,28 @@ function interpretDimension(
  */
 export class MockAiProvider implements AiProviderPort {
   readonly name = "mock" as const;
+  private readonly usage: AiTokenUsage | null | undefined;
+  private readonly modelOverride: string | undefined;
+  private readonly error: Error | undefined;
+
+  constructor(options: MockAiProviderOptions = {}) {
+    this.usage = options.usage;
+    this.modelOverride = options.model;
+    this.error = options.error;
+  }
 
   async interpret(context: AiInterpretationContext): Promise<AiInterpretationResult> {
+    if (this.error) {
+      // Fresh instance so prior acceptanceAudits attached to a thrown error
+      // cannot leak across retries / concurrent calls.
+      if (this.error instanceof AiProviderError) {
+        throw new AiProviderError(this.error.code, this.error.message, {
+          status: this.error.status ?? undefined,
+          cause: this.error,
+        });
+      }
+      throw this.error;
+    }
     const computed = context.metrics.filter(isComputed);
     const unavailable = context.metrics.filter((metric) => !isComputed(metric));
     const allowedMetricCodes = new Set(context.allowedMetricCodes);
@@ -164,9 +195,10 @@ export class MockAiProvider implements AiProviderPort {
     return {
       narrative,
       provider: this.name,
-      model: MOCK_AI_MODEL,
+      model: this.modelOverride ?? MOCK_AI_MODEL,
       promptVersion: PROMPT_VERSION,
       isSimulated: true,
+      usage: this.usage === undefined ? { inputTokens: 800, outputTokens: 200 } : this.usage,
     };
   }
 }
