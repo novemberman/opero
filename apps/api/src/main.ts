@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { Logger } from "nestjs-pino";
+import { assertApiAiGovernorBootstrap } from "./ai/ai-governor.bootstrap";
 import { AppModule } from "./app.module";
 import { configureApp } from "./configure-app";
 import type { ApiEnv } from "./config/env";
@@ -11,6 +12,7 @@ async function bootstrap(): Promise<void> {
   app.useLogger(app.get(Logger));
 
   const config = app.get(ConfigService<ApiEnv, true>);
+  assertApiAiGovernorBootstrap(config);
   const trustProxy = config.get("TRUST_PROXY", { infer: true });
   if (trustProxy) {
     // Railway / reverse-proxy terminates TLS and forwards X-Forwarded-*.

@@ -36,6 +36,63 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 
 ## Change log
 
+### 2026-11-17 — M14-B4 AI cost governor runtime repair (PASS local / BLOCKED deploy)
+
+**Scope:** Forensic audit of M14-B3 ungoverned live call; local fail-closed governor repair; mocked tests; production-style worker image build. No live OpenAI, no deploy, no env/prod changes.
+
+**Root cause:** Rehearsal ran image `fe46e221…` while `APP_VERSION` falsely stamped `9f292f3…`; governor absent from dist; openai called ungoverned.
+
+**Fix:** openai requires acceptance mode; runtime + boot governor asserts; APP_VERSION/SHA mismatch refuse; dated-model pricing normalize; `verify-ai-governor-runtime.mjs`. Local image digest `sha256:6c6dcddb5033106e09b85b44b2a26e6740705b33b5aaab052657feee1f2c0919`.
+
+**Historical usage:** tokens/cost **UNVERIFIED** (no fabricate). Live run `79d3ac0d-…` preserved.
+
+**Docs:** `M14-B4-AI-GOVERNOR-RUNTIME-REPAIR.md` (+ B3 corrigendum, DEFECT D-P0-006). **STOP FOR OWNER REVIEW.**
+
+### 2026-11-17 — M14-B live AI acceptance preflight (BLOCKED execute)
+
+**Scope:** Local/AI code audit + read-only prod/rehearsal AI env inspection. No live OpenAI calls, secrets, deploys, or prod AI config changes.
+
+**Findings:** `ai.interpret.v2` + grounding **PASS**; intended model `gpt-4o-mini` + JSON mode compatible; synthetic diagnostic `ad64efd5-…` **INSUFFICIENT_DATA** ready; timeout/retry **PASS**; prod+rehearsal keys **ABSENT**; no in-app $5/≤3 governor; isolated path via `korapay-rehearsal`/local **YES**.
+
+**Auth required:** `AUTHORIZE OPERO M14-B LIVE OPENAI ACCEPTANCE` + env/model/≤3/$5/diagnostic.
+
+**Docs:** `M14-B-LIVE-AI-ACCEPTANCE-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-17 — M14-A post-payment settlement monitoring (UNVERIFIED)
+
+**Scope:** Read-only Korapay pay-in/payout/balance/settlement probes for `opero_6c6ee737…`. No charges, refunds, transfers, deploys, or config changes.
+
+**Findings:** Collection still **success**; pay-in matched (bank_transfer, fee 1.61); payouts list **empty**; settlements list API **401**; charge has no settlement batch fields; aggregate NGN available_balance 6493.58 not attributable. Disposition **UNVERIFIED** (bank payout none found / PENDING).
+
+**Docs:** settlement section in `M14-A-LIVE-KORAPAY-PILOT-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-17 — M14-A live Korapay ₦100 verification (PARTIAL PASS)
+
+**Auth:** Owner confirmed payment on `opero_6c6ee737de014c8a9e57fdf63275604b`. Verification/reconciliation only — no new charge/deploy/env mutate.
+
+**Korapay LIVE:** status **success** · NGN 100.00 · fee **1.61** · session `090405261117165427905444893123`.  
+**Webhook:** `charge.success` · `signature_valid=true` · `accepted`.  
+**Opero:** payment/intent **SUCCEEDED** · purchase **FULFILLED** · 3 PURCHASE grants (`xray.report_generate` / `full_report` / `pdf_download`) on report `0823d65f-…`.  
+**Idempotent verify:** `ALREADY_FULFILLED` ×2.  
+**Payout:** merchant bank settlement **UNVERIFIED**.  
+**Safety:** emergencies ON; `LIVE_PILOT_ENABLED=false`; registration/synthetic off; exactly 1 payment/intent/purchase.
+
+**Docs:** `M14-A-LIVE-KORAPAY-PILOT-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-17 — M14-A live Korapay ₦100 pilot owner review (PREPARED / NOT AUTHORIZED)
+
+**Scope:** Phase 0 non-mutating revalidation + Phase 1 activation design only. No charges, env mutations, deploys, or DB writes.
+
+**Baseline:** API/web SUCCESS `e3c676b…`; worker `09037c7…`; health/ready ok; emergencies ON; registration off; `LIVE_PILOT_*` absent; synthetic issue off; migrations 15.
+
+**Phase 0:** Isolation path **PASS** in code; merchant KYC / settlement / Live Notification URL / fees / named payer **UNVERIFIED** (owner dashboard).
+
+**Phase 1:** Documented exact `LIVE_PILOT_*` + brief `EMERGENCY_DISABLE_CHECKOUT=false` arm/restore; public catalog stays `LIVE_PILOT_LOCK`.
+
+**Docs:** `M14-A-LIVE-KORAPAY-PILOT-OWNER-REVIEW.md`. Acceptance report deferred until post-transaction.
+
+**Boundary:** **STOP FOR OWNER REVIEW.** Require `AUTHORIZE OPERO M14-A LIVE PILOT ₦100 KORAPAY` + attestations + timed env auth before Phases 2–6.
+
 ### 2026-11-17 — M14 live provider readiness preflight (PARTIAL / BLOCKED execute)
 
 **Scope:** Read-only prod inspection + design for M14-A ₦100 live Korapay probe and M14-B live OpenAI. No live charges, AI calls, deploys, or env changes.

@@ -19,6 +19,7 @@ export {
   estimateInputTokensForContext,
   estimateTokensFromText,
   isAcceptanceAllowedModel,
+  normalizeAcceptanceModelId,
   parseAcceptanceBudgetConfig,
   priceForAcceptanceModel,
   usdToMicro,
@@ -37,6 +38,10 @@ export {
   type AcceptanceGuardAudit,
   type AiProviderErrorWithAcceptanceAudits,
 } from "./acceptance-guard.js";
+export {
+  assertLiveAiGovernorRuntimeAvailable,
+  liveOpenAiRequiresAcceptanceGovernor,
+} from "./governor-runtime.js";
 export {
   createAiProvider,
   createAiProviderFromEnv,

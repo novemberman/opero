@@ -598,13 +598,56 @@ describe("executeAiInterpretation", () => {
     await expect(
       executeAiInterpretation(
         db.prisma,
-        { shareStructuredContext: true, providerEnv: { AI_PROVIDER: "openai" } },
+        {
+          shareStructuredContext: true,
+          providerEnv: {
+            AI_PROVIDER: "openai",
+            AI_ACCEPTANCE_MODE: "true",
+            AI_ACCEPTANCE_DIAGNOSTIC_IDS: DIAGNOSTIC_RUN,
+            OPENAI_MODEL: "gpt-4o-mini",
+          },
+        },
         job,
         { finalAttempt: false },
       ),
     ).resolves.toBe("UNAVAILABLE");
 
     expect(db.aiRun().failureMessage).toMatch(/not configured/);
+    expect(db.state.versions).toEqual([]);
+  });
+
+  it("refuses live OpenAI without acceptance mode before any provider call", async () => {
+    const db = fakeDatabase();
+    let called = 0;
+
+    await expect(
+      executeAiInterpretation(
+        db.prisma,
+        {
+          shareStructuredContext: true,
+          providerEnv: {
+            AI_PROVIDER: "openai",
+            OPENAI_MODEL: "gpt-4o-mini",
+            OPENAI_API_KEY: "sk-test-not-used",
+          },
+          createProvider: () => ({
+            name: "openai",
+            async interpret() {
+              called += 1;
+              throw new Error("must not be called");
+            },
+          }),
+        },
+        job,
+        { finalAttempt: true },
+      ),
+    ).resolves.toBe("UNAVAILABLE");
+
+    expect(called).toBe(0);
+    expect(db.aiRun().failureMessage).toMatch(/AI_ACCEPTANCE_MODE=true/);
+    expect(db.state.audits.some((a) => a.action === "ai.acceptance_provider_call_denied")).toBe(
+      true,
+    );
     expect(db.state.versions).toEqual([]);
   });
 

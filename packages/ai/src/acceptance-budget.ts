@@ -77,11 +77,25 @@ export function isAcceptanceAllowedModel(model: string): model is AiAcceptanceAl
   return (AI_ACCEPTANCE_ALLOWED_MODELS as readonly string[]).includes(model);
 }
 
+/**
+ * Maps dated OpenAI snapshot ids (e.g. `gpt-4o-mini-2024-07-18`) back to the
+ * allowlisted family id used for acceptance pricing and config checks.
+ */
+export function normalizeAcceptanceModelId(model: string): AiAcceptanceAllowedModel | null {
+  const trimmed = model.trim();
+  if (isAcceptanceAllowedModel(trimmed)) return trimmed;
+  for (const allowed of AI_ACCEPTANCE_ALLOWED_MODELS) {
+    if (trimmed.startsWith(`${allowed}-`)) return allowed;
+  }
+  return null;
+}
+
 export function priceForAcceptanceModel(
   model: string,
 ): { input: number; output: number } | null {
-  if (!isAcceptanceAllowedModel(model)) return null;
-  return AI_ACCEPTANCE_MODEL_PRICES_USD_PER_MTOK[model];
+  const normalized = normalizeAcceptanceModelId(model);
+  if (!normalized) return null;
+  return AI_ACCEPTANCE_MODEL_PRICES_USD_PER_MTOK[normalized];
 }
 
 export function usdToMicro(usd: number): MicroUsd {

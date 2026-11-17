@@ -102,6 +102,17 @@ describe("parseApiEnv", () => {
     ).toThrow(/OPENAI_API_KEY/);
   });
 
+  it("requires acceptance mode when AI_PROVIDER=openai", () => {
+    expect(() =>
+      parseApiEnv({
+        ...valid,
+        AI_PROVIDER: "openai",
+        OPENAI_API_KEY: "sk-test-key",
+        OPENAI_MODEL: "gpt-4o-mini",
+      }),
+    ).toThrow(/AI_ACCEPTANCE_MODE/);
+  });
+
   it("forbids mock payments and sk_test_ keys in production", () => {
     expect(() =>
       parseApiEnv({

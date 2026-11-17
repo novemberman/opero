@@ -82,6 +82,14 @@ export const workerEnvSchema = z
           message: "OPENAI_API_KEY and OPENAI_MODEL are required when AI_PROVIDER=openai",
         });
       }
+      // Live OpenAI is acceptance-only — no ungoverned production/rehearsal path.
+      if (!env.AI_ACCEPTANCE_MODE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AI_ACCEPTANCE_MODE"],
+          message: "AI_ACCEPTANCE_MODE=true is required when AI_PROVIDER=openai (cost governor)",
+        });
+      }
     }
     if (env.AI_ACCEPTANCE_MODE) {
       const ids = (env.AI_ACCEPTANCE_DIAGNOSTIC_IDS ?? "")

@@ -1,10 +1,12 @@
 import {
   AiProviderError,
   acceptanceAuditsFromError,
+  assertLiveAiGovernorRuntimeAvailable,
   buildAiContext,
   checkNarrativeGrounding,
   createAiProviderFromEnv,
   interpretWithAcceptanceGuard,
+  liveOpenAiRequiresAcceptanceGovernor,
   parseAcceptanceBudgetConfig,
   usdToMicro,
   type AcceptanceBudgetStore,
@@ -190,8 +192,54 @@ export async function executeAiInterpretation(
 
     const provider = (settings.createProvider ?? createAiProviderFromEnv)(settings.providerEnv);
     const acceptance = parseAcceptanceBudgetConfig(settings.providerEnv);
+    const providerName = (settings.providerEnv.AI_PROVIDER ?? "mock").trim().toLowerCase();
     let result;
-    if (acceptance.enabled) {
+
+    if (liveOpenAiRequiresAcceptanceGovernor(providerName) && !acceptance.enabled) {
+      await prisma.auditEvent.create({
+        data: {
+          organizationId,
+          actorUserId: job.actorUserId,
+          action: "ai.acceptance_provider_call_denied",
+          entityType: "ai_interpretation_run",
+          entityId: run.id,
+          requestId: job.correlationId ?? null,
+          metadata: {
+            code: "AI_ACCEPTANCE_REQUIRED_FOR_OPENAI",
+            provider: providerName,
+          },
+        },
+      });
+      return finish(
+        "UNAVAILABLE",
+        "Live OpenAI requires AI_ACCEPTANCE_MODE=true with the cost governor",
+      );
+    }
+
+    if (acceptance.enabled || liveOpenAiRequiresAcceptanceGovernor(providerName)) {
+      try {
+        assertLiveAiGovernorRuntimeAvailable();
+      } catch (error) {
+        await prisma.auditEvent.create({
+          data: {
+            organizationId,
+            actorUserId: job.actorUserId,
+            action: "ai.acceptance_provider_call_denied",
+            entityType: "ai_interpretation_run",
+            entityId: run.id,
+            requestId: job.correlationId ?? null,
+            metadata: {
+              code: "AI_ACCEPTANCE_GOVERNOR_UNAVAILABLE",
+              message: error instanceof Error ? error.message : "governor unavailable",
+            },
+          },
+        });
+        return finish(
+          "UNAVAILABLE",
+          "AI cost governor is unavailable in this runtime; live provider calls are blocked",
+        );
+      }
+
       const configuredModel = (settings.providerEnv.OPENAI_MODEL ?? "").trim();
       const store =
         settings.acceptanceBudgetStore ??
@@ -232,8 +280,7 @@ export async function executeAiInterpretation(
         throw error;
       }
     } else {
-      // The provider works on a copy, so nothing it does to the facts can
-      // influence the grounding check or anything stored below.
+      // Mock-only ungoverned path.
       result = await provider.interpret(structuredClone(context));
     }
     // References, quoted figures and restricted wording, across claims and prose.

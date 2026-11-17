@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
 import { Logger } from "nestjs-pino";
 import { Redis } from "ioredis";
+import { assertWorkerAiGovernorBootstrap } from "./ai/ai-governor.bootstrap";
 import { AppModule } from "./app.module";
 import type { WorkerEnv } from "./config/env";
 
@@ -37,6 +38,7 @@ async function bootstrap(): Promise<void> {
     config.get("APP_VERSION", { infer: true }) ?? process.env.RAILWAY_GIT_COMMIT_SHA ?? "unknown";
 
   await assertRedis(config);
+  assertWorkerAiGovernorBootstrap(config);
   logger.log(`Opero worker is ready version=${version}`);
 
   const shutdown = async (signal: string) => {

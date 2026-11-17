@@ -62,6 +62,10 @@ describe("acceptance budget config", () => {
 
   it("prices only gpt-4o-mini", () => {
     expect(priceForAcceptanceModel("gpt-4o-mini")).toEqual({ input: 0.15, output: 0.6 });
+    expect(priceForAcceptanceModel("gpt-4o-mini-2024-07-18")).toEqual({
+      input: 0.15,
+      output: 0.6,
+    });
     expect(priceForAcceptanceModel("gpt-4o")).toBeNull();
     expect(estimateCostMicroUsd("gpt-4o", 100, 100)).toBeNull();
   });
