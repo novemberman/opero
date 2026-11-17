@@ -36,6 +36,20 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 
 ## Change log
 
+### 2026-11-17 — M14 live provider readiness preflight (PARTIAL / BLOCKED execute)
+
+**Scope:** Read-only prod inspection + design for M14-A ₦100 live Korapay probe and M14-B live OpenAI. No live charges, AI calls, deploys, or env changes.
+
+**Korapay:** Live keys present; probe price ₦100 seeded; safer path = `LIVE_PILOT_*` + brief checkout-emergency off (public catalog stays locked). Merchant KYC/webhook dashboard **UNVERIFIED**.
+
+**OpenAI:** Credentials absent → **BLOCKED_EXTERNAL**. Proposed model `gpt-4o-mini`, ceiling ≤$5 / ≤3 runs.
+
+**Decisions:** Live Korapay **CONDITIONAL GO**; Live AI **NO-GO**; restricted pilot conditional; public commercial **NO-GO**.
+
+**Docs:** `M14-LIVE-PROVIDER-READINESS-PREFLIGHT.md`; D-P1-016/017 opened.
+
+**Boundary:** **STOP FOR OWNER REVIEW.** No M14-A/B execute without new auth.
+
 ### 2026-11-17 — M13-B3 Korapay redirect production promotion (PASS)
 
 **Auth:** `AUTHORIZE OPERO M13-B3 REDIRECT PRODUCTION PROMOTION`  

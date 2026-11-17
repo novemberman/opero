@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-17  
 **Authorization:** Autonomous local development, read-only production inspection, isolated mock/sandbox validation only  
-**Overall verdict:** **PARTIAL PASS** — engineering + production synthetic path ready; **sandbox Gate C PASS**; **live AI** and **live payment settlement** remain **BLOCKED** for commercial launch  
+**Overall verdict:** **PARTIAL PASS** — engineering + production synthetic path ready; **sandbox Gate C PASS**; redirect repair **prod PASS**; **live AI** and **live payment settlement** remain **BLOCKED** pending M14 (see `M14-LIVE-PROVIDER-READINESS-PREFLIGHT.md`)  
 
 | Baseline | Value |
 |----------|--------|
@@ -28,8 +28,8 @@
 | Local engineering acceptance | **PASS** | M3–M10 / M4 AI / billing IT / M8 security |
 | Rehearsal acceptance | **PASS** (payments) / **PARTIAL** (AI) | M13-B sandbox Gate C **PASS** on `opero_29ef2711…` (success → webhook → fulfill → PDF). Mock AI only; live AI still open |
 | Production synthetic acceptance | **PASS** | M12-H2 publish + PDF + revoke + shutdown |
-| Live AI provider acceptance | **BLOCKED** | No production OpenAI credentials; never exercised |
-| Real payment settlement acceptance | **PARTIAL** | **Sandbox** authentic settle **PASS** (M13-B). **Live** keys present but checkout emergency ON; no live-money settle |
+| Live AI provider acceptance | **BLOCKED** | No production OpenAI credentials (`AI_PROVIDER` unset → mock). M14-B **NO-GO** until keys + budget (D-P1-016) |
+| Real payment settlement acceptance | **PARTIAL** | **Sandbox** PASS (M13-B). Live keys present; ₦100 live-pilot path designed (M14-A **CONDITIONAL**); merchant dashboard **UNVERIFIED** (D-P1-017) |
 | Public commercial readiness | **NO-GO** | Emergencies ON; registration disabled; live Gate C + live AI open |
 
 ---
@@ -212,9 +212,9 @@
 
 | Action | Required authorization (proposed exact phrases) |
 |--------|--------------------------------------------------|
-| Live AI spend / config | `AUTHORIZE OPERO M13-A LIVE AI PROVIDER ACCEPTANCE` |
-| Sandbox Gate C first charge | `AUTHORIZE OPERO KORAPAY GATE C SANDBOX FIRST TRANSACTION` (+ dashboard webhook confirm) |
-| Live ₦100 probe | `AUTHORIZE OPERO LIVE PILOT ₦100 KORAPAY PROBE` (or successor Gate C live phrase) |
+| Live AI spend / config | `AUTHORIZE OPERO M14-B LIVE OPENAI ACCEPTANCE` (after credential install auth) |
+| Sandbox Gate C first charge | Completed (M13-B) |
+| Live ₦100 probe | `AUTHORIZE OPERO M14-A LIVE PILOT ₦100 KORAPAY` (+ dashboard attestations + timed env) |
 | Open checkout / disable emergency | Explicit emergency-off authorization naming duration + org scope |
 | Open uploads window | Timed pilot-upload authorization (A12-A2-U style) |
 | Public registration | Explicit registration-enable authorization |
