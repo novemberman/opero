@@ -1,8 +1,7 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq";
-import { Inject, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { PrismaClient } from "@opero/database";
 import type { Job } from "bullmq";
-import { EMAIL_PORT, EMAIL_QUEUE_NAME, EMAIL_SEND_JOB, PRISMA_CLIENT } from "./email.constants";
+import { EMAIL_PORT, EMAIL_SEND_JOB, PRISMA_CLIENT } from "./email.constants";
 
 type EmailJobData = {
   outboundEmailId: string;
@@ -25,16 +24,14 @@ type EmailPortLike = {
   }): Promise<{ providerMessageId?: string } | void>;
 };
 
-@Processor(EMAIL_QUEUE_NAME)
-export class EmailSendProcessor extends WorkerHost {
+@Injectable()
+export class EmailSendProcessor {
   private readonly logger = new Logger(EmailSendProcessor.name);
 
   constructor(
     @Inject(PRISMA_CLIENT) private readonly prisma: PrismaClient,
     @Inject(EMAIL_PORT) private readonly email: EmailPortLike,
-  ) {
-    super();
-  }
+  ) {}
 
   async process(job: Job<EmailJobData>): Promise<void> {
     if (job.name !== EMAIL_SEND_JOB) {

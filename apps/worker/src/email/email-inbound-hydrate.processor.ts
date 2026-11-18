@@ -1,10 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
-import { Processor, WorkerHost } from "@nestjs/bullmq";
-import { Inject, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import type { PrismaClient } from "@opero/database";
 import {
   EMAIL_INBOUND_HYDRATE_JOB,
-  EMAIL_QUEUE_NAME,
   assertInboundAttachmentKeyAccess,
   buildInboundAttachmentAcceptedKey,
   buildInboundAttachmentQuarantineKey,
@@ -27,8 +25,8 @@ type HydrateJobData = {
   providerEmailId: string;
 };
 
-@Processor(EMAIL_QUEUE_NAME)
-export class EmailInboundHydrateProcessor extends WorkerHost {
+@Injectable()
+export class EmailInboundHydrateProcessor {
   private readonly logger = new Logger(EmailInboundHydrateProcessor.name);
 
   constructor(
@@ -36,9 +34,7 @@ export class EmailInboundHydrateProcessor extends WorkerHost {
     @Inject(EMAIL_OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     @Inject(EMAIL_MALWARE_SCANNER) private readonly scanner: MalwareScannerPort,
     @Inject(EMAIL_ATTACHMENT_SOURCE) private readonly attachments: InboundAttachmentSource,
-  ) {
-    super();
-  }
+  ) {}
 
   async process(job: Job<HydrateJobData>): Promise<void> {
     if (job.name !== EMAIL_INBOUND_HYDRATE_JOB) {

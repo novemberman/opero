@@ -1,10 +1,8 @@
-import { Processor, WorkerHost } from "@nestjs/bullmq";
-import { Inject, Logger } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { PrismaClient } from "@opero/database";
 import {
   EMAIL_PURGE_JOB,
-  EMAIL_QUEUE_NAME,
   assertInboundAttachmentKeyAccess,
   isEmailPurgeEligible,
 } from "@opero/email";
@@ -19,17 +17,15 @@ type PurgeJobData = {
   limit?: number;
 };
 
-@Processor(EMAIL_QUEUE_NAME)
-export class EmailPurgeProcessor extends WorkerHost {
+@Injectable()
+export class EmailPurgeProcessor {
   private readonly logger = new Logger(EmailPurgeProcessor.name);
 
   constructor(
     @Inject(PRISMA_CLIENT) private readonly prisma: PrismaClient,
     @Inject(EMAIL_OBJECT_STORAGE) private readonly storage: ObjectStoragePort,
     private readonly config: ConfigService<WorkerEnv, true>,
-  ) {
-    super();
-  }
+  ) {}
 
   async process(job: Job<PurgeJobData>): Promise<{ purgedInbound: number; purgedOutbound: number }> {
     if (job.name !== EMAIL_PURGE_JOB) {

@@ -31,6 +31,7 @@ import {
 import { EmailInboundHydrateProcessor } from "./email-inbound-hydrate.processor";
 import { EmailPurgeProcessor } from "./email-purge.processor";
 import { EmailPurgeScheduler } from "./email-purge.scheduler";
+import { EmailQueueProcessor } from "./email-queue.processor";
 import { EmailSendProcessor } from "./email-send.processor";
 
 /** Local filesystem sink for MAIL_DRIVER=dev (worker parity with API DevEmailService). */
@@ -149,6 +150,7 @@ class DisabledInboundAttachmentSource implements InboundAttachmentSource {
     EmailSendProcessor,
     EmailInboundHydrateProcessor,
     EmailPurgeProcessor,
+    EmailQueueProcessor,
     EmailPurgeScheduler,
   ],
 })
