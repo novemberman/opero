@@ -34,11 +34,25 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | M14 | Live Korapay + governed AI acceptance | PARTIAL / rehearsal PASS | Collection+fulfil PASS; settlement UNVERIFIED; governed AI on rehearsal `69e0688…`; prod AI off |
 | M15 | Operational readiness / restricted pilot | LOCAL foundations **PASS** (M15-R1) / **NO-GO** pilot | See `M15-R1-OPERATIONAL-BLOCKER-CLOSURE.md` |
 | M15-R1 | Operational blocker closure | LOCAL **PASS** / prod **unchanged** / pilot **NO-GO** | Worker/ClamAV/queue ops; UptimeRobot pack; Korapay adapters |
-| M15-R2 | Production observability release | Phases 1–2 **PASS** / deploy **BLOCKED** | Release `bab536e…`; images built; awaiting AUTHORIZE phrase |
+| M15-R2 | Production observability release | **PASS** (deployed) | API `ac6ec591…` / Worker `86a8f5c4…`; digests Railway-built from `bab536e…` |
 
 ---
 
 ## Change log
+
+### 2026-11-18 — M15-R2 production observability deployment (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-R2 PRODUCTION OBSERVABILITY DEPLOYMENT`
+
+**Release SHA:** `bab536e034e22582d788d91aaf4ff134e8c13759`  
+**Prod digests:** API `sha256:2983fafe151f0925ca41bacf30bbf60b31edeaca7dd3821ae696081e30bc0d88` · Worker `sha256:010b8a8581d52af1e3eb3500adc3a4afadff12944323aef34a9be1420e1367fc`  
+**Deployments:** API `ac6ec591-5fd4-4e6f-9133-eb96d15ac030` · Worker `86a8f5c4-0a6a-4901-a96f-22d93bf60108`
+
+**Verified:** health/ready ok; worker heartbeat fresh; ClamAV ok; oldest-job fields; ops 401 without token; emergencies ON; registration/pilot/synthetic/AI off; `m14b` **not** applied; web unchanged.
+
+**Not done:** UptimeRobot Activate; payments; live AI; customer invites.
+
+**Deliverable:** `M15-R2-PRODUCTION-OBSERVABILITY-ACCEPTANCE.md` — **PASS**.
 
 ### 2026-11-17 — M15-R2 production observability release (BLOCKED on deploy auth)
 
