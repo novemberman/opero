@@ -6,6 +6,7 @@ import { AiModule } from "./ai/ai.module";
 import { parseWorkerEnv, type WorkerEnv } from "./config/env";
 import { DiagnosticsModule } from "./diagnostics/diagnostics.module";
 import { DocumentsModule } from "./documents/documents.module";
+import { EmailWorkerModule } from "./email/email.module";
 import { ExampleModule } from "./example/example.module";
 import { OpsModule } from "./ops/ops.module";
 import { ReportsModule } from "./reports/reports.module";
@@ -35,6 +36,8 @@ import { ReportsModule } from "./reports/reports.module";
                 "req.body.csrfToken",
                 "KORAPAY_SECRET_KEY",
                 "OPENAI_API_KEY",
+                "RESEND_API_KEY",
+                "RESEND_WEBHOOK_SECRET",
                 'res.headers["set-cookie"]',
               ],
               censor: "[Redacted]",
@@ -64,6 +67,7 @@ import { ReportsModule } from "./reports/reports.module";
     ExampleModule,
     OpsModule,
     DocumentsModule,
+    EmailWorkerModule,
     DiagnosticsModule,
     AiModule,
     ReportsModule,

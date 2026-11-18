@@ -16,6 +16,7 @@ import { parseApiEnv, type ApiEnv } from "./config/env";
 import { DatabaseModule } from "./database/database.module";
 import { DiagnosticsModule } from "./diagnostics/diagnostics.module";
 import { DocumentsModule } from "./documents/documents.module";
+import { EmailModule } from "./email/email.module";
 import { HealthModule } from "./health/health.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
 import { PilotModule } from "./pilot/pilot.module";
@@ -80,6 +81,8 @@ import { StorageModule } from "./storage/storage.module";
                 "req.body.csrfToken",
                 "req.headers.authorization",
                 "KORAPAY_SECRET_KEY",
+                "RESEND_API_KEY",
+                "RESEND_WEBHOOK_SECRET",
                 'res.headers["set-cookie"]',
               ],
               censor: "[Redacted]",
@@ -122,6 +125,7 @@ import { StorageModule } from "./storage/storage.module";
     OrganizationsModule,
     PilotModule,
     DocumentsModule,
+    EmailModule,
     DiagnosticsModule,
     StatementsModule,
     ReconciliationModule,

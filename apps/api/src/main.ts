@@ -8,7 +8,8 @@ import { configureApp } from "./configure-app";
 import type { ApiEnv } from "./config/env";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // rawBody required for Resend Svix webhook signature verification.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, rawBody: true });
   app.useLogger(app.get(Logger));
 
   const config = app.get(ConfigService<ApiEnv, true>);

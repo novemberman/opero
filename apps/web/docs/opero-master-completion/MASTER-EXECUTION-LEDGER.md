@@ -35,10 +35,41 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | M15 | Operational readiness / restricted pilot | LOCAL foundations **PASS** (M15-R1) / **NO-GO** pilot | See `M15-R1-OPERATIONAL-BLOCKER-CLOSURE.md` |
 | M15-R1 | Operational blocker closure | LOCAL **PASS** / prod **unchanged** / pilot **NO-GO** | Worker/ClamAV/queue ops; UptimeRobot pack; Korapay adapters |
 | M15-R2 | Production observability release | **PASS** (deployed) | API `ac6ec591…` / Worker `86a8f5c4…`; digests Railway-built from `bab536e…` |
+| M15-R3 | UptimeRobot activation | Phase 1 **PASS** / activate **BLOCKED** | Awaiting `AUTHORIZE OPERO M15-R3 UPTIMEROBOT ACTIVATION` |
+| M15-D1 | Resend email foundation | LOCAL **PARTIAL** | Package+queue+webhooks+migration; not deployed |
+| M15-D2 | Resend integration preflight | Mock **PASS** / live **BLOCKED** | `M15-D2-RESEND-INTEGRATION-PREFLIGHT.md` |
+| M15-D3 | Email security RC | LOCAL **PASS** / live **BLOCKED** | Attachments+ClamAV+purge; see D3 deliverable |
 
 ---
 
 ## Change log
+
+### 2026-11-18 — M15-D3 email security completion (PASS local RC)
+
+**Scope:** Inbound attachment quarantine/ClamAV fail-closed hydrate, retention purge scheduler, clean email RC commit. No live Resend, no production migrate/deploy.
+
+**Migrations (local only):** D1 foundation + `20261118064745_m15_d3_email_security_completion`.  
+**Tests:** `@opero/email` 17 · API email/auth/csrf 31 · worker email 10 · typecheck/build PASS.
+
+**Deliverable:** `M15-D3-EMAIL-SECURITY-RELEASE-CANDIDATE.md` — **PASS** (live BLOCKED).
+
+### 2026-11-18 — M15-D2 Resend integration preflight (PARTIAL)
+
+**Scope:** Release audit of M15-D1, local isolated mock acceptance, live-test plan preparation. No live sends, no external webhook, no production migrate/deploy.
+
+**Release SHA:** baseline `442134a…` (email RC still uncommitted).  
+**Local migrate:** `20261118020000_m15_d1_resend_email_foundation` applied to local compose Postgres only.  
+**Mock evidence:** `@opero/email` 13 · API email/auth/csrf 31 · worker email 3.
+
+**Verdict:** **PARTIAL** — mock PASS; live/production BLOCKED. Deliverable: `M15-D2-RESEND-INTEGRATION-PREFLIGHT.md`.
+
+### 2026-11-18 — M15-R3 UptimeRobot activation (BLOCKED on auth)
+
+**Scope:** Preflight only — inventory plan, verify public health endpoints non-sensitive, confirm `/ops/status` stays 401, document worker coverage gap for public free monitors. No Activate, no purchase, no deploy.
+
+**Endpoints:** API health/ready **ok** at `bab536e…`; web health **ok**; ops unauth **401**.
+
+**Verdict:** **BLOCKED** pending owner phrase. Deliverable: `M15-R3-UPTIMEROBOT-ACTIVATION-ACCEPTANCE.md`.
 
 ### 2026-11-18 — M15-R2 production observability deployment (PASS)
 

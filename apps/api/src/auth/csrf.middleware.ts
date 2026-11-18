@@ -25,6 +25,8 @@ const CSRF_EXEMPT_ROUTES: Array<{ path: string; nested?: boolean }> = [
   { path: "/docs", nested: true },
   // Korapay server-to-server webhooks (signature-verified, no browser CSRF).
   { path: "/billing/webhooks/korapay" },
+  // Resend server-to-server webhooks (Svix signature-verified, no browser CSRF).
+  { path: "/email/webhooks/resend" },
   // Public enterprise quotation intake (no session required).
   { path: "/billing/enterprise-quotes" },
   // Ops pilot invitation admin (OPS_STATUS_TOKEN gated; no browser session).

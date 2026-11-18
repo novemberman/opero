@@ -42,11 +42,44 @@ export const workerEnvSchema = z
     AI_ACCEPTANCE_MAX_SPEND_USD: z.coerce.number().positive().max(5).default(5),
     AI_ACCEPTANCE_MAX_INPUT_TOKENS: z.coerce.number().int().min(100).max(128_000).default(12_000),
     AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(1).max(16_384).default(4_000),
+    MAIL_DRIVER: z.enum(["dev", "smtp", "resend"]).default("dev"),
+    MAIL_DIR: z.string().min(1).default(".data/mail"),
+    MAIL_FROM_ADDRESS: z.string().min(3).optional(),
+    MAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
+    RESEND_API_KEY: z.string().optional(),
+    EMAIL_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+    EMAIL_PURGE_ENABLED: boolFromEnv.default(true),
+    EMAIL_PURGE_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+    EMAIL_PURGE_INTERVAL_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(3_600_000),
   })
   .superRefine((env, ctx) => {
     const appEnv =
       env.APP_ENV ?? (env.NODE_ENV === "production" ? "production" : env.NODE_ENV);
     const isDeployed = appEnv === "production" || appEnv === "staging";
+
+    if (isDeployed && env.MAIL_DRIVER === "dev") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAIL_DRIVER"],
+        message: "MAIL_DRIVER=dev is forbidden in staging/production",
+      });
+    }
+    if (env.MAIL_DRIVER === "resend") {
+      if (!env.RESEND_API_KEY?.trim() || !env.MAIL_FROM_ADDRESS?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["RESEND_API_KEY"],
+          message: "RESEND_API_KEY and MAIL_FROM_ADDRESS are required when MAIL_DRIVER=resend",
+        });
+      }
+    }
+    if (env.MAIL_DRIVER === "smtp") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAIL_DRIVER"],
+        message: "MAIL_DRIVER=smtp is not supported in worker",
+      });
+    }
 
     if (isDeployed && env.DOCUMENT_SCANNER_DRIVER === "mock") {
       ctx.addIssue({

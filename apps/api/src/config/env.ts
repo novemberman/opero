@@ -36,6 +36,12 @@ export const apiEnvSchema = z
     MAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
     SMTP_URL: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
+    /** Svix signing secret for Resend webhooks (inbound + delivery events). */
+    RESEND_WEBHOOK_SECRET: z.string().optional(),
+    EMAIL_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(90),
+    EMAIL_PURGE_ENABLED: boolFromEnv.default(true),
+    EMAIL_PURGE_BATCH_SIZE: z.coerce.number().int().min(1).max(500).default(100),
+    EMAIL_PURGE_INTERVAL_MS: z.coerce.number().int().min(60_000).max(86_400_000).default(3_600_000),
     AUTH_THROTTLE_DISABLED: boolFromEnv,
     AUTH_LOGIN_THROTTLE_LIMIT: z.coerce.number().int().min(1).max(1000).default(10),
     AUTH_LOGIN_THROTTLE_TTL_MS: z.coerce.number().int().min(1000).max(3_600_000).default(60_000),

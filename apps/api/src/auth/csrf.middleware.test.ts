@@ -8,6 +8,7 @@ describe("isCsrfExemptPath", () => {
     expect(isCsrfExemptPath("/api/v1/health")).toBe(true);
     expect(isCsrfExemptPath("/health")).toBe(true);
     expect(isCsrfExemptPath("/api/v1/billing/webhooks/korapay")).toBe(true);
+    expect(isCsrfExemptPath("/api/v1/email/webhooks/resend")).toBe(true);
   });
 
   it("exempts nested ops invitation and docs children only", () => {

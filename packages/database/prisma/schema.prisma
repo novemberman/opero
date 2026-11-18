@@ -319,6 +319,8 @@ model Organization {
   entitlementGrants          EntitlementGrant[]
   subscriptions              Subscription[]
   enterpriseQuoteRequests    EnterpriseQuoteRequest[]
+  outboundEmailMessages      OutboundEmailMessage[]
+  inboundEmailMessages       InboundEmailMessage[]
 
   @@map("organizations")
 }
@@ -1619,4 +1621,154 @@ model EnterpriseQuoteRequest {
 
   @@index([createdAt])
   @@map("enterprise_quote_requests")
+}
+
+// ---------------------------------------------------------------------------
+// M15-D1 Resend email foundation (outbound tracking + inbound ingestion)
+// Tenant isolation: organizationId scopes tenant mail. Operational inbound
+// routes (support/billing/operations/security) keep organizationId null and
+// must never be joined across customer tenants.
+// ---------------------------------------------------------------------------
+
+enum OutboundEmailStatus {
+  QUEUED
+  SENDING
+  SENT
+  DELIVERED
+  BOUNCED
+  COMPLAINED
+  FAILED
+  SUPPRESSED
+}
+
+enum InboundEmailRoute {
+  SUPPORT
+  BILLING
+  OPERATIONS
+  SECURITY
+  UNKNOWN
+}
+
+enum InboundEmailScanStatus {
+  PENDING
+  CLEAN
+  INFECTED
+  SKIPPED
+  ERROR
+}
+
+enum EmailSuppressionReason {
+  HARD_BOUNCE
+  COMPLAINT
+  MANUAL
+}
+
+model OutboundEmailMessage {
+  id                   String              @id @default(uuid()) @db.Uuid
+  organizationId       String?             @map("organization_id") @db.Uuid
+  toAddressNormalized  String              @map("to_address_normalized")
+  fromAddress          String              @map("from_address")
+  subject              String
+  templateKey          String?             @map("template_key")
+  idempotencyKey       String              @unique @map("idempotency_key")
+  status               OutboundEmailStatus @default(QUEUED)
+  providerMessageId    String?             @map("provider_message_id")
+  attemptCount         Int                 @default(0) @map("attempt_count")
+  lastErrorCode        String?             @map("last_error_code")
+  /// Plaintext body is never stored — only a content fingerprint for support.
+  bodySha256           String              @map("body_sha256")
+  retentionUntil       DateTime?           @map("retention_until")
+  legalHold            Boolean             @default(false) @map("legal_hold")
+  purgedAt             DateTime?           @map("purged_at")
+  queuedAt             DateTime            @default(now()) @map("queued_at")
+  sentAt               DateTime?           @map("sent_at")
+  updatedAt            DateTime            @updatedAt @map("updated_at")
+
+  organization   Organization?         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  deliveryEvents EmailDeliveryEvent[]
+
+  @@index([organizationId, queuedAt])
+  @@index([providerMessageId])
+  @@index([status, queuedAt])
+  @@index([retentionUntil, purgedAt])
+  @@map("outbound_email_messages")
+}
+
+model EmailDeliveryEvent {
+  id               String   @id @default(uuid()) @db.Uuid
+  outboundEmailId  String   @map("outbound_email_id") @db.Uuid
+  providerEventId  String?  @unique @map("provider_event_id")
+  eventType        String   @map("event_type")
+  /// Redacted / metadata-only JSON — never raw provider secrets or full bodies.
+  payloadRedacted  Json     @map("payload_redacted")
+  occurredAt       DateTime @default(now()) @map("occurred_at")
+
+  outboundEmail OutboundEmailMessage @relation(fields: [outboundEmailId], references: [id], onDelete: Cascade)
+
+  @@index([outboundEmailId, occurredAt])
+  @@map("email_delivery_events")
+}
+
+model InboundEmailMessage {
+  id                String                 @id @default(uuid()) @db.Uuid
+  /// Always null for shared ops mailboxes — do not attribute ops mail to a tenant.
+  organizationId    String?                @map("organization_id") @db.Uuid
+  providerEmailId   String                 @unique @map("provider_email_id")
+  providerEventId   String?                @unique @map("provider_event_id")
+  route             InboundEmailRoute
+  recipientAddress  String                 @map("recipient_address")
+  fromAddress       String                 @map("from_address")
+  subject           String
+  hasAttachments    Boolean                @default(false) @map("has_attachments")
+  attachmentCount   Int                    @default(0) @map("attachment_count")
+  scanStatus        InboundEmailScanStatus @default(PENDING) @map("scan_status")
+  /// Safe metadata only (ids, counts, flags) — never full MIME bodies.
+  metadata          Json
+  retentionUntil    DateTime?              @map("retention_until")
+  legalHold         Boolean                @default(false) @map("legal_hold")
+  purgedAt          DateTime?              @map("purged_at")
+  receivedAt        DateTime               @default(now()) @map("received_at")
+
+  organization Organization?           @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  attachments  InboundEmailAttachment[]
+
+  @@index([route, receivedAt])
+  @@index([organizationId, receivedAt])
+  @@index([retentionUntil, purgedAt])
+  @@map("inbound_email_messages")
+}
+
+/// Quarantined inbound attachments — bytes live in object storage, never in logs.
+model InboundEmailAttachment {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  inboundEmailId       String                 @map("inbound_email_id") @db.Uuid
+  providerAttachmentId String?                @map("provider_attachment_id")
+  safeFilename         String                 @map("safe_filename")
+  contentType          String                 @map("content_type")
+  sizeBytes            Int                    @map("size_bytes")
+  contentSha256        String?                @map("content_sha256")
+  quarantineKey        String?                @map("quarantine_key")
+  storageKey           String?                @map("storage_key")
+  scanStatus           InboundEmailScanStatus @default(PENDING) @map("scan_status")
+  scanSignature        String?                @map("scan_signature")
+  rejectionReason      String?                @map("rejection_reason")
+  purgedAt             DateTime?              @map("purged_at")
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+
+  inboundEmail InboundEmailMessage @relation(fields: [inboundEmailId], references: [id], onDelete: Cascade)
+
+  @@unique([inboundEmailId, providerAttachmentId])
+  @@index([inboundEmailId, scanStatus])
+  @@map("inbound_email_attachments")
+}
+
+model EmailSuppression {
+  id               String                 @id @default(uuid()) @db.Uuid
+  emailNormalized  String                 @unique @map("email_normalized")
+  reason           EmailSuppressionReason
+  sourceEventId    String?                @map("source_event_id")
+  createdAt        DateTime               @default(now()) @map("created_at")
+
+  @@map("email_suppressions")
 }
