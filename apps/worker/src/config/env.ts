@@ -42,7 +42,8 @@ export const workerEnvSchema = z
     AI_ACCEPTANCE_MAX_SPEND_USD: z.coerce.number().positive().max(5).default(5),
     AI_ACCEPTANCE_MAX_INPUT_TOKENS: z.coerce.number().int().min(100).max(128_000).default(12_000),
     AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(1).max(16_384).default(4_000),
-    MAIL_DRIVER: z.enum(["dev", "smtp", "resend"]).default("dev"),
+    /** `mock` is staging-safe filesystem sink; forbidden in production. Never calls Resend. */
+    MAIL_DRIVER: z.enum(["dev", "smtp", "resend", "mock"]).default("dev"),
     MAIL_DIR: z.string().min(1).default(".data/mail"),
     MAIL_FROM_ADDRESS: z.string().min(3).optional(),
     MAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
@@ -63,6 +64,22 @@ export const workerEnvSchema = z
         path: ["MAIL_DRIVER"],
         message: "MAIL_DRIVER=dev is forbidden in staging/production",
       });
+    }
+    if (appEnv === "production" && env.MAIL_DRIVER === "mock") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAIL_DRIVER"],
+        message: "MAIL_DRIVER=mock is forbidden in production (staging rehearsal only)",
+      });
+    }
+    if (env.MAIL_DRIVER === "mock") {
+      if (!env.MAIL_FROM_ADDRESS?.trim() || !env.MAIL_FROM_ADDRESS.includes("@")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["MAIL_FROM_ADDRESS"],
+          message: "MAIL_FROM_ADDRESS is required when MAIL_DRIVER=mock",
+        });
+      }
     }
     if (env.MAIL_DRIVER === "resend") {
       if (!env.RESEND_API_KEY?.trim() || !env.MAIL_FROM_ADDRESS?.trim()) {

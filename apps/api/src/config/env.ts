@@ -30,7 +30,12 @@ export const apiEnvSchema = z
     TRUST_PROXY: boolFromEnv.default(false),
     SESSION_TTL_HOURS: z.coerce.number().int().min(1).max(720).default(168),
     AUTH_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
-    MAIL_DRIVER: z.enum(["dev", "smtp", "resend"]).default("dev"),
+    /**
+     * `dev` — local filesystem sink only (forbidden in staging/production).
+     * `mock` — staging-safe filesystem sink; never calls Resend (forbidden in production).
+     * `resend` — live provider.
+     */
+    MAIL_DRIVER: z.enum(["dev", "smtp", "resend", "mock"]).default("dev"),
     MAIL_DIR: z.string().min(1).default(".data/mail"),
     MAIL_FROM_ADDRESS: z.string().min(3).optional(),
     MAIL_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120_000).default(15_000),
@@ -196,12 +201,29 @@ export const apiEnvSchema = z
         message: "MAIL_DRIVER=dev is forbidden in staging/production",
       });
     }
+    if (appEnv === "production" && env.MAIL_DRIVER === "mock") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["MAIL_DRIVER"],
+        message: "MAIL_DRIVER=mock is forbidden in production (staging rehearsal only)",
+      });
+    }
+    if (env.MAIL_DRIVER === "mock") {
+      const fromAddress = env.MAIL_FROM_ADDRESS?.trim() ?? "";
+      if (!fromAddress || !fromAddress.includes("@")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["MAIL_FROM_ADDRESS"],
+          message: "MAIL_FROM_ADDRESS is required when MAIL_DRIVER=mock",
+        });
+      }
+    }
     if (env.MAIL_DRIVER === "smtp") {
       ctx.addIssue({
         code: "custom",
         path: ["MAIL_DRIVER"],
         message:
-          "MAIL_DRIVER=smtp is not supported: no SMTP adapter is configured. Use MAIL_DRIVER=resend or MAIL_DRIVER=dev",
+          "MAIL_DRIVER=smtp is not supported: no SMTP adapter is configured. Use MAIL_DRIVER=resend, MAIL_DRIVER=mock (staging), or MAIL_DRIVER=dev (local)",
       });
     }
     if (env.MAIL_DRIVER === "resend") {

@@ -11,7 +11,8 @@ import { ResendEmailService } from "./resend-email.service";
 export function createEmailPort(config: ConfigService<ApiEnv, true>): EmailPort {
   const driver = config.get("MAIL_DRIVER", { infer: true });
 
-  if (driver === "dev") {
+  if (driver === "dev" || driver === "mock") {
+    // mock reuses the filesystem sink and never constructs ResendEmailService.
     return new DevEmailService(config);
   }
 
@@ -25,6 +26,6 @@ export function createEmailPort(config: ConfigService<ApiEnv, true>): EmailPort 
 
   // SMTP is enumerated in env for clarity but no adapter ships yet.
   throw new Error(
-    "MAIL_DRIVER=smtp is not supported: no SMTP adapter is configured. Use MAIL_DRIVER=resend (staging/production) or MAIL_DRIVER=dev (local).",
+    "MAIL_DRIVER=smtp is not supported: no SMTP adapter is configured. Use MAIL_DRIVER=resend, MAIL_DRIVER=mock (staging), or MAIL_DRIVER=dev (local).",
   );
 }

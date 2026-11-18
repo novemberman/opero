@@ -24,6 +24,19 @@ describe("createEmailPort", () => {
     expect(port).toBeInstanceOf(DevEmailService);
   });
 
+  it("selects filesystem sink for MAIL_DRIVER=mock without constructing Resend", () => {
+    const port = createEmailPort(
+      configOf({
+        MAIL_DRIVER: "mock",
+        MAIL_DIR: ".data/mail-mock",
+        MAIL_FROM_ADDRESS: "Opero <notifications@opero.africa>",
+        RESEND_API_KEY: "re_must_not_be_used",
+      }),
+    );
+    expect(port).toBeInstanceOf(DevEmailService);
+    expect(port).not.toBeInstanceOf(ResendEmailService);
+  });
+
   it("selects ResendEmailService for MAIL_DRIVER=resend", () => {
     const port = createEmailPort(
       configOf({

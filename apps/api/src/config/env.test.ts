@@ -274,6 +274,46 @@ describe("parseApiEnv", () => {
     ).toThrow(/MAIL_DRIVER/);
   });
 
+  it("allows MAIL_DRIVER=mock in staging without Resend credentials", () => {
+    const env = parseApiEnv({
+      ...valid,
+      NODE_ENV: "production",
+      APP_ENV: "staging",
+      DOCUMENT_STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "https://s3.example.com",
+      S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+      S3_SECRET_ACCESS_KEY: "secretsecret",
+      MAIL_DRIVER: "mock",
+      MAIL_FROM_ADDRESS: "Opero <notifications@opero.africa>",
+      PAYMENT_PROVIDER: "korapay",
+      KORAPAY_SECRET_KEY: "sk_test_staging_ok",
+      APP_ORIGIN: "https://staging.example.com",
+      REDIS_PASSWORD: "staging-redis-password",
+    });
+    expect(env.MAIL_DRIVER).toBe("mock");
+  });
+
+  it("forbids MAIL_DRIVER=mock in production", () => {
+    expect(() =>
+      parseApiEnv({
+        ...valid,
+        NODE_ENV: "production",
+        APP_ENV: "production",
+        DOCUMENT_STORAGE_DRIVER: "s3",
+        S3_ENDPOINT: "https://s3.example.com",
+        S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+        S3_SECRET_ACCESS_KEY: "secretsecret",
+        MAIL_DRIVER: "mock",
+        MAIL_FROM_ADDRESS: "Opero <notifications@opero.africa>",
+        PAYMENT_PROVIDER: "korapay",
+        KORAPAY_SECRET_KEY: "sk_live_example",
+        APP_ORIGIN: "https://app.example.com",
+        REDIS_PASSWORD: "prod-redis-password",
+        COOKIE_SECURE: true,
+      }),
+    ).toThrow(/MAIL_DRIVER=mock is forbidden in production/);
+  });
+
   it("resolves cookie secure defaults", () => {
     expect(resolveCookieSecure({ NODE_ENV: "development", COOKIE_SECURE: undefined })).toBe(false);
     expect(resolveCookieSecure({ NODE_ENV: "production", COOKIE_SECURE: undefined })).toBe(true);

@@ -82,7 +82,8 @@ class DisabledInboundAttachmentSource implements InboundAttachmentSource {
       inject: [ConfigService],
       useFactory: (config: ConfigService<WorkerEnv, true>) => {
         const driver = config.get("MAIL_DRIVER", { infer: true });
-        if (driver === "dev") {
+        if (driver === "dev" || driver === "mock") {
+          // mock never constructs ResendEmailProvider — filesystem sink only.
           return new WorkerDevEmailPort(config.get("MAIL_DIR", { infer: true }));
         }
         if (driver === "resend") {
