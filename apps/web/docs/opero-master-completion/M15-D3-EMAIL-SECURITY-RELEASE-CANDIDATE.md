@@ -16,7 +16,7 @@ No live Resend calls, production deployments, production migrations, DNS changes
 | Field | Value |
 |-------|--------|
 | Overall | **PASS** for local email security RC + mock acceptance |
-| Release SHA | *recorded after commit below* |
+| Release SHA | `c57bc921b5313610e92098d547826445a17eca4c` |
 | Migrations | `20261118020000_m15_d1_resend_email_foundation` + `20261118064745_m15_d3_email_security_completion` (local only) |
 | Attachment scan | **PASS** (EICAR + MIME deny + fail-closed + quarantine/promote) |
 | Retention purge | **PASS** (legal hold, idempotent purge, audit, tenant scope) |
@@ -121,7 +121,9 @@ Verified `\d inbound_email_attachments` and retention/legal_hold columns.
 
 ### Release SHA
 
-See commit recorded at end of this document after Phase 3 commit.
+**`c57bc921b5313610e92098d547826445a17eca4c`** — `feat(email): complete Resend security RC with attachment scan and purge`
+
+Not pushed. Not deployed.
 
 ---
 

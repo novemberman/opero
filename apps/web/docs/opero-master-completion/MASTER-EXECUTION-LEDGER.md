@@ -48,6 +48,7 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 
 **Scope:** Inbound attachment quarantine/ClamAV fail-closed hydrate, retention purge scheduler, clean email RC commit. No live Resend, no production migrate/deploy.
 
+**Release SHA:** `c57bc921b5313610e92098d547826445a17eca4c`  
 **Migrations (local only):** D1 foundation + `20261118064745_m15_d3_email_security_completion`.  
 **Tests:** `@opero/email` 17 · API email/auth/csrf 31 · worker email 10 · typecheck/build PASS.
 
