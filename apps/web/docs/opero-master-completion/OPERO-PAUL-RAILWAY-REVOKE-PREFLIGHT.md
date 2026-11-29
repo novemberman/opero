@@ -1,12 +1,11 @@
 # Opero — Paul Railway Access Revoke Preflight
 
 **Date:** 2026-11-29T07:40Z  
-**Status:** **PREFLIGHT PASS · REVOKE NOT EXECUTED · AWAITING OWNER AUTHORIZE**  
+**Status:** **PREFLIGHT PASS · REVOKE EXECUTED PASS** (see `OPERO-PAUL-RAILWAY-REVOKE-ACCEPTANCE.md`)  
 **Deadline:** **2026-11-30 09:00 WAT** (`2026-11-30T08:00:00.000Z`)  
+**Executed:** **2026-11-29T07:40:35Z** under `AUTHORIZE OPERO PAUL RAILWAY ACCESS REVOKE`  
 **Operator:** Chijioke Odenigbo (`mailbiggerdee@gmail.com`) · workspace ADMIN  
 **Companion:** `OPERO-BACKUP-RAILWAY-ACCESS-AND-RECOVERY-ACCEPTANCE.md` · `OPERO-RESTRICTED-PILOT-INCIDENT-RESPONSE-AUTHORIZATION.md`
-
-**STOP FOR OWNER AUTHORIZE.**
 
 ---
 
@@ -63,4 +62,4 @@ preserve_app_role=ANALYST
 |--------------|----------|-----------|
 | 2026-11-29 ~08:40 WAT | 2026-11-30 09:00 WAT | **~24 hours** |
 
-**Revoke not executed in this preflight.**
+**Revoke executed 2026-11-29T07:40:35Z — PASS.** See `OPERO-PAUL-RAILWAY-REVOKE-ACCEPTANCE.md`.

@@ -81,18 +81,24 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | OS-CC | Opero OS Command Center | **PASS · LIVE** | seats + monitoring pulse + Command Center UI — `OPERO-OS-COMMAND-CENTER-ACCEPTANCE.md` |
 | GUIDE-V1 | Opero Guide V1 | **PASS · LIVE** | `NEXT_PUBLIC_GUIDE_V1=1` · runtime `guideV1:true` — `OPERO-GUIDE-V1-IMPLEMENTATION-ACCEPTANCE.md` |
 | OS-GUIDE-PROD | OS + Guide production deploy | **PASS** | release `b164ab4…` api/worker/web — `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md` |
-| PAUL-RW-REV | Paul Railway MEMBER revoke | **PREFLIGHT PASS · AWAITING AUTHORIZE** | deadline **2026-11-30 09:00 WAT** — `OPERO-PAUL-RAILWAY-REVOKE-PREFLIGHT.md` |
+| PAUL-RW-REV | Paul Railway MEMBER revoke | **PASS · EXECUTED** | 2026-11-29T07:40:35Z · app ANALYST preserved — `OPERO-PAUL-RAILWAY-REVOKE-ACCEPTANCE.md` |
 
 ---
 
 ## Change log
 
-### 2026-11-29T07:40Z — Paul Railway revoke preflight (PASS · not revoked)
+### 2026-11-29T07:40:35Z — Paul Railway access revoke (PASS)
 
-**Evidence:** GraphQL `project.members` still lists Paul `f9c9afd4-…` **MEMBER** / `paulisikwei@gmail.com`.  
-**Mutation:** `projectMemberRemove` available.  
-**Deliverable:** `OPERO-PAUL-RAILWAY-REVOKE-PREFLIGHT.md`.  
-**Next:** owner `AUTHORIZE OPERO PAUL RAILWAY ACCESS REVOKE` before **2026-11-30 09:00 WAT**.
+**Authorization:** `AUTHORIZE OPERO PAUL RAILWAY ACCESS REVOKE`.  
+**Action:** GraphQL `projectMemberRemove` · project `opero` · userId `f9c9afd4-…` (`paulisikwei@gmail.com`).  
+**Post:** `project.members` empty of Paul.  
+**App role:** ANALYST on `opero-live-pilot` **preserved** (user `c5492afc-…`).  
+**Deliverables:** `OPERO-PAUL-RAILWAY-REVOKE-ACCEPTANCE.md` · preflight updated.
+
+### 2026-11-29T07:40Z — Paul Railway revoke preflight (PASS · then revoked)
+
+**Evidence (pre):** GraphQL listed Paul `f9c9afd4-…` **MEMBER**.  
+**Deliverable:** `OPERO-PAUL-RAILWAY-REVOKE-PREFLIGHT.md` → superseded by acceptance after authorize.
 
 ### 2026-11-29T07:33Z — OS Command Center + Guide V1 production deploy (PASS)
 
