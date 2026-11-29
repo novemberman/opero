@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FindingCard, type FindingInput } from "../../../../../components/diagnostics/finding-card";
 import { HealthScorePanel } from "../../../../../components/diagnostics/health-score-panel";
 import { MetricDimensionSections } from "../../../../../components/diagnostics/metric-dimension-section";
+import { DiagnosticRunGuideBridge } from "../../../../../components/guide/guide-context-bridge";
 import {
   Alert,
   Badge,
@@ -102,6 +103,12 @@ export default function DiagnosticRunPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" data-testid="diagnostic-run-detail">
+      <DiagnosticRunGuideBridge
+        orgId={orgId}
+        runId={runId}
+        runStatus={run?.status ?? null}
+        score={run?.score ?? null}
+      />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="brand-kicker">

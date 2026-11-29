@@ -11,6 +11,7 @@ import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExtractionReviewBoard } from "../../../../../components/extraction-review-board";
 import type { ExtractionLine } from "../../../../../components/extraction-line-card";
+import { DocumentReviewGuideBridge } from "../../../../../components/guide/guide-context-bridge";
 import { ProcessingTimeline } from "../../../../../components/processing-timeline";
 import { StatementMetadataPanel } from "../../../../../components/statement-metadata";
 import { Alert, Badge, buttonClassName } from "../../../../../components/ui";
@@ -48,6 +49,7 @@ const TERMINAL = new Set(["READY", "REVIEW_REQUIRED", "REJECTED", "FAILED"]);
 export default function DocumentDetailPage() {
   const params = useParams<{ orgId: string; documentId: string }>();
   const { orgId, documentId } = params;
+  const [focusLineId, setFocusLineId] = useState<string | null>(null);
   const [status, setStatus] = useState<StatusPayload | null>(null);
   const [extractions, setExtractions] = useState<Extraction[]>([]);
   const [role, setRole] = useState<MembershipRole | null>(null);
@@ -55,6 +57,7 @@ export default function DocumentDetailPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [submittingLineId, setSubmittingLineId] = useState<string | null>(null);
   const [preferredFilter, setPreferredFilter] = useState<ExtractionReviewFilterId | null>(null);
+  const [activeFilter, setActiveFilter] = useState<ExtractionReviewFilterId | null>(null);
   const [startedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const delayRef = useRef(2000);
@@ -120,6 +123,15 @@ export default function DocumentDetailPage() {
     return () => window.removeEventListener("beforeunload", onBeforeUnload);
   }, [submittingLineId]);
 
+  useEffect(() => {
+    try {
+      const line = new URLSearchParams(window.location.search).get("line");
+      setFocusLineId(line);
+    } catch {
+      setFocusLineId(null);
+    }
+  }, [documentId]);
+
   async function onSubmitReview(input: ExtractionReviewSubmitInput) {
     if (!canWrite || submittingLineId) return;
     setSubmittingLineId(input.lineItemId);
@@ -150,6 +162,15 @@ export default function DocumentDetailPage() {
       ),
     [extractions],
   );
+
+  useEffect(() => {
+    if (!focusLineId || lines.length === 0) return;
+    const node = document.querySelector<HTMLElement>(
+      `[data-line-id="${CSS.escape(focusLineId)}"]`,
+    );
+    node?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusLineId, lines.length]);
+
   const warnings = extractions.flatMap((e) => (Array.isArray(e.warnings) ? e.warnings : []));
 
   const elapsedLabel = `Elapsed ${Math.max(0, Math.round((now - startedAt) / 1000))}s`;
@@ -159,6 +180,14 @@ export default function DocumentDetailPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" data-testid="document-detail">
+      <DocumentReviewGuideBridge
+        orgId={orgId}
+        documentId={documentId}
+        lines={lines}
+        preferredFilter={activeFilter ?? preferredFilter}
+        statementType={statements[0]?.statementType ?? null}
+        focusedLineId={focusLineId}
+      />
       <header className="space-y-3">
         <Link
           className="text-sm font-medium text-navy no-underline hover:text-emerald"
@@ -277,6 +306,7 @@ export default function DocumentDetailPage() {
         canWrite={canWrite}
         submittingLineId={submittingLineId}
         preferredFilter={preferredFilter}
+        onFilterChange={setActiveFilter}
         onSubmitReview={onSubmitReview}
       />
     </div>

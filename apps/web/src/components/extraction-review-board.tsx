@@ -61,6 +61,7 @@ export function ExtractionReviewBoard({
   heading = "Extracted figures",
   description,
   preferredFilter,
+  onFilterChange,
 }: {
   lines: ExtractionLine[];
   canWrite: boolean;
@@ -70,6 +71,8 @@ export function ExtractionReviewBoard({
   description?: string;
   /** After a successful confirm, parent may steer the inventory to All/Confirmed. */
   preferredFilter?: ExtractionReviewFilterId | null;
+  /** Optional read-only filter mirror for Opero Guide context (no mutations). */
+  onFilterChange?: (filter: ExtractionReviewFilterId) => void;
 }) {
   const [filter, setFilter] = useState<ExtractionReviewFilterId>(DEFAULT_EXTRACTION_REVIEW_FILTER);
 
@@ -77,6 +80,10 @@ export function ExtractionReviewBoard({
     if (!preferredFilter) return;
     setFilter(preferredFilter);
   }, [preferredFilter]);
+
+  useEffect(() => {
+    onFilterChange?.(filter);
+  }, [filter, onFilterChange]);
 
   const summary = useMemo(() => summarizeExtractionReview(lines), [lines]);
   const visibleLines = useMemo(
