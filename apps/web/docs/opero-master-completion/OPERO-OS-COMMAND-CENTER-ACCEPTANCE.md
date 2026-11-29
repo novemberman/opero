@@ -2,8 +2,9 @@
 
 **Date:** 2026-11-29  
 **Branch:** `feature/opero-os-command-center` → `main`  
-**Status:** **MERGED TO MAIN · NOT DEPLOYED · PRODUCTION ENABLE NO-GO**  
-**Authorization:** `AUTHORIZE OPERO OS COMMAND CENTER MERGE TO MAIN` (`scope=api_web_worker_shared_database`, `migrations=20261129070000_os_monitoring_pulse`)  
+**Status:** **MERGED TO MAIN · PRODUCTION DEPLOYED**  
+**Authorization:** `AUTHORIZE OPERO OS COMMAND CENTER MERGE TO MAIN` + owner OS production deploy authorize  
+**Production release:** `b164ab4c8b457438e694be35f9d060acbf0de4f7` (see `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md`)  
 **Scope:** Opero OS as org Command Center + seat enforcement + monitoring pulse (pilot MVP)
 
 ---
@@ -23,7 +24,7 @@
 | API OS integration tests | **PASS** (2) — status, invite block, seats, pulse quota |
 | Web / API / worker typecheck | **PASS** |
 | Merge to `main` | **PASS** — owner authorize 2026-11-29 |
-| Production deploy / migration apply in prod | **NOT DONE** |
+| Production deploy / migration apply in prod | **PASS** — api/worker/web @ `b164ab4…`; migration applied |
 
 ---
 
@@ -51,16 +52,12 @@
 
 ---
 
-## Suggested future authorize (not issued)
+## Production deploy — **PASS** (2026-11-29)
 
-```text
-AUTHORIZE OPERO OS COMMAND CENTER PRODUCTION DEPLOY
-migrations=apply
-services=api,worker,web
-```
+Deployed under owner OS production authorize with Guide enable. Details: `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md`.
 
 ---
 
-## STOP AFTER MERGE
+## STOP AFTER PRODUCTION DEPLOY
 
-Merged to `main` under owner authorize. No production deploy and no production migration apply in this authorize.
+OS Command Center is live on production at `b164ab4…`. No further production mutate without a new authorize.

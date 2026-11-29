@@ -1,9 +1,10 @@
 # Opero Guide V1 — Implementation Acceptance
 
-**Date:** 2026-11-19 (merge authorized 2026-11-29)  
+**Date:** 2026-11-19 (merge authorized 2026-11-29; production enable 2026-11-29)  
 **Branch:** `feature/opero-guide-v1` → `main`  
-**Status:** **MERGED TO MAIN · FEATURE FLAG DEFAULT OFF · NOT DEPLOYED · PRODUCTION ENABLE NO-GO**  
-**Authorization:** `AUTHORIZE OPERO GUIDE V1 MERGE TO MAIN` (`scope=apps/web_only`, `feature_flag=default_off`)  
+**Status:** **MERGED TO MAIN · PRODUCTION ENABLED**  
+**Authorization:** `AUTHORIZE OPERO GUIDE V1 MERGE TO MAIN` + `AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE`  
+**Production release:** `b164ab4c8b457438e694be35f9d060acbf0de4f7` · `NEXT_PUBLIC_GUIDE_V1=1` (runtime inject `guideV1:true`)  
 **Scope:** Deterministic floating financial-review companion (apps/web only)
 
 ---
@@ -19,8 +20,8 @@
 | Unit + component + related regression tests | **PASS** (128 web vitest) |
 | Typecheck | **PASS** |
 | Merge to `main` (flag default OFF) | **PASS** — owner `AUTHORIZE OPERO GUIDE V1 MERGE TO MAIN` (2026-11-29) |
-| Production deploy / flag enable / migrations | **NOT DONE** (restricted) |
-| **GO / NO-GO for production enable** | **NO-GO** until separate `AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE` |
+| Production deploy / flag enable / migrations | **PASS** — flag on; no Guide migrations |
+| **GO / NO-GO for production enable** | **GO** — owner `AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE` executed |
 
 ---
 
@@ -200,26 +201,12 @@ pnpm typecheck
 
 Merged under `AUTHORIZE OPERO GUIDE V1 MERGE TO MAIN` with `scope=apps/web_only` and `feature_flag=default_off`. Guide chrome remains hidden unless `NEXT_PUBLIC_GUIDE_V1` is explicitly truthy.
 
-### **NO-GO for production enablement**
+### Production enable — **PASS** (2026-11-29)
 
-Do **not**:
-
-- Deploy to production without separate authorize  
-- Set `NEXT_PUBLIC_GUIDE_V1` in production  
-- Run migrations  
-- Change restricted-pilot / commercial posture as part of Guide  
-
-Suggested future authorize phrase (not issued):
-
-```text
-AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE
-feature_flag=NEXT_PUBLIC_GUIDE_V1
-environments=production
-safety_checks=PASS
-```
+Executed under `AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE`. Runtime public-env injection (`guideV1`) used because Docker builds omit `NEXT_PUBLIC_*` at compile time. Details: `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md`.
 
 ---
 
-## STOP AFTER MERGE
+## STOP AFTER PRODUCTION ENABLE
 
-Guide V1 is on `main` with flag default OFF. No production deploy and no production flag enablement in this authorize.
+Guide V1 is live on production (`NEXT_PUBLIC_GUIDE_V1=1`). No further production mutate without a new authorize.
