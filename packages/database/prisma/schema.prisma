@@ -286,6 +286,34 @@ enum ReportAccessAction {
   PREVIEW
 }
 
+enum AiInterpretationReviewStatus {
+  PENDING_REVIEW
+  ACCEPTED
+  REJECTED
+}
+
+enum OsAlertSeverity {
+  ATTENTION
+  CRITICAL
+}
+
+enum OsInboxItemStatus {
+  OPEN
+  IN_PROGRESS
+  DONE
+  DISMISSED
+}
+
+enum OsInboxItemKind {
+  DOCUMENT_REVIEW
+  RECONCILIATION
+  REPORT_APPROVAL
+  AI_REVIEW
+  SUBSCRIPTION
+  ALERT
+  MANUAL
+}
+
 model Organization {
   id        String   @id @default(uuid()) @db.Uuid
   name      String
@@ -322,6 +350,9 @@ model Organization {
   outboundEmailMessages      OutboundEmailMessage[]
   inboundEmailMessages       InboundEmailMessage[]
   osMonitoringPulses         OsMonitoringPulse[]
+  osAlerts                   OsAlert[]
+  osInboxItems               OsInboxItem[]
+  osEntities                 OsEntity[]
 
   @@map("organizations")
 }
@@ -351,10 +382,14 @@ model User {
   financialMetadataReviews     FinancialMetadataReview[]
   evidenceReconciliations      EvidenceReconciliation[]      @relation("ReconciliationActor")
   aiInterpretationRuns         AIInterpretationRun[]
-  aiInterpretationVersions     AIInterpretationVersion[]
+  aiInterpretationVersions     AIInterpretationVersion[]     @relation("AiInterpretationEditor")
+  aiInterpretationReviews      AIInterpretationVersion[]     @relation("AiInterpretationReviewer")
   xrayReportsCreated           XRayReport[]                  @relation("ReportCreator")
   xrayReportVersions           XRayReportVersion[]
   reportApprovals              ReportApproval[]
+  osAlertsRead                 OsAlert[]                     @relation("OsAlertReader")
+  osInboxAssigned              OsInboxItem[]                 @relation("OsInboxAssignee")
+  osInboxCreated               OsInboxItem[]                 @relation("OsInboxCreator")
   reportAccessEvents           ReportAccessEvent[]
   statementsConfirmed          FinancialStatement[]          @relation("StatementConfirmer")
   checkoutIntentsCreated       CheckoutIntent[]              @relation("CheckoutIntentActor")
@@ -524,8 +559,11 @@ model Document {
   createdAt        DateTime                  @default(now()) @map("created_at")
   updatedAt        DateTime                  @updatedAt @map("updated_at")
 
+  entityId         String?                   @map("entity_id") @db.Uuid
+
   organization Organization            @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   uploadedBy   User                    @relation("DocumentUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  entity       OsEntity?               @relation(fields: [entityId], references: [id], onDelete: SetNull)
   versions     DocumentVersion[]
   uploads      DocumentUpload[]
   jobs         DocumentProcessingJob[]
@@ -537,6 +575,7 @@ model Document {
   @@index([organizationId, uploadedAt])
   @@index([organizationId, processingStatus])
   @@index([organizationId, deletionStatus])
+  @@index([organizationId, entityId])
   @@map("documents")
 }
 
@@ -1091,14 +1130,20 @@ model AIInterpretationVersion {
   editedNarrative      Json?    @map("edited_narrative")
   editedByUserId       String?  @map("edited_by_user_id") @db.Uuid
   isSimulated          Boolean  @default(false) @map("is_simulated")
+  reviewStatus         AiInterpretationReviewStatus @default(PENDING_REVIEW) @map("review_status")
+  reviewedAt           DateTime? @map("reviewed_at")
+  reviewedByUserId     String?  @map("reviewed_by_user_id") @db.Uuid
+  reviewNote           String?  @map("review_note")
   createdAt            DateTime @default(now()) @map("created_at")
 
   interpretationRun AIInterpretationRun @relation(fields: [aiInterpretationRunId], references: [id], onDelete: Cascade)
-  editedBy          User?               @relation(fields: [editedByUserId], references: [id], onDelete: SetNull)
+  editedBy          User?               @relation("AiInterpretationEditor", fields: [editedByUserId], references: [id], onDelete: SetNull)
+  reviewedBy        User?               @relation("AiInterpretationReviewer", fields: [reviewedByUserId], references: [id], onDelete: SetNull)
   reportVersions    XRayReportVersion[]
 
   @@unique([aiInterpretationRunId, versionNumber])
   @@index([organizationId])
+  @@index([organizationId, reviewStatus])
   @@map("ai_interpretation_versions")
 }
 
@@ -1135,6 +1180,7 @@ model XRayReport {
   organizationId     String          @map("organization_id") @db.Uuid
   diagnosticRunId    String          @map("diagnostic_run_id") @db.Uuid
   createdByUserId    String          @map("created_by_user_id") @db.Uuid
+  entityId           String?         @map("entity_id") @db.Uuid
   status             XRayReportStatus @default(DRAFT)
   title              String
   verifiedPublication Boolean        @default(false) @map("verified_publication")
@@ -1146,6 +1192,7 @@ model XRayReport {
   organization   Organization         @relation(fields: [organizationId], references: [id], onDelete: Restrict)
   diagnosticRun  DiagnosticRun        @relation(fields: [diagnosticRunId], references: [id], onDelete: Restrict)
   createdBy      User                 @relation("ReportCreator", fields: [createdByUserId], references: [id], onDelete: Restrict)
+  entity         OsEntity?            @relation(fields: [entityId], references: [id], onDelete: SetNull)
   currentVersion XRayReportVersion?   @relation("CurrentReportVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
   versions       XRayReportVersion[]  @relation("ReportVersions")
   approvals      ReportApproval[]
@@ -1153,6 +1200,7 @@ model XRayReport {
 
   @@index([organizationId, createdAt])
   @@index([organizationId, status])
+  @@index([organizationId, entityId])
   @@map("xray_reports")
 }
 
@@ -1623,6 +1671,75 @@ model OsMonitoringPulse {
   @@index([organizationId, generatedAt])
   @@index([organizationId, createdAt])
   @@map("os_monitoring_pulses")
+}
+
+/// Durable product alerts derived from monitoring pulse escalations.
+model OsAlert {
+  id             String          @id @default(uuid()) @db.Uuid
+  organizationId String          @map("organization_id") @db.Uuid
+  severity       OsAlertSeverity
+  kind           String
+  title          String
+  body           String
+  payload        Json?
+  dedupeKey      String          @map("dedupe_key")
+  readAt         DateTime?       @map("read_at")
+  readByUserId   String?         @map("read_by_user_id") @db.Uuid
+  emailedAt      DateTime?       @map("emailed_at")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  readBy       User?        @relation("OsAlertReader", fields: [readByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([organizationId, dedupeKey])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, readAt])
+  @@map("os_alerts")
+}
+
+/// Unified Opero OS Action Inbox work items.
+model OsInboxItem {
+  id              String            @id @default(uuid()) @db.Uuid
+  organizationId  String            @map("organization_id") @db.Uuid
+  kind            OsInboxItemKind
+  status          OsInboxItemStatus @default(OPEN)
+  title           String
+  href            String?
+  sourceType      String?           @map("source_type")
+  sourceId        String?           @map("source_id") @db.Uuid
+  assigneeUserId  String?           @map("assignee_user_id") @db.Uuid
+  createdByUserId String?           @map("created_by_user_id") @db.Uuid
+  dueAt           DateTime?         @map("due_at")
+  completedAt     DateTime?         @map("completed_at")
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assignee     User?        @relation("OsInboxAssignee", fields: [assigneeUserId], references: [id], onDelete: SetNull)
+  createdBy    User?        @relation("OsInboxCreator", fields: [createdByUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, status, createdAt])
+  @@index([organizationId, assigneeUserId, status])
+  @@map("os_inbox_items")
+}
+
+/// Lightweight operating entity under an organization (not a separate tenant).
+model OsEntity {
+  id             String   @id @default(uuid()) @db.Uuid
+  organizationId String   @map("organization_id") @db.Uuid
+  name           String
+  currency       String   @default("NGN")
+  status         String   @default("ACTIVE")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  documents    Document[]
+  reports      XRayReport[]
+
+  @@index([organizationId, status])
+  @@unique([organizationId, name])
+  @@map("os_entities")
 }
 
 model EnterpriseQuoteRequest {

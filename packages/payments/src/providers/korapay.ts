@@ -49,7 +49,9 @@ function safeEqualHex(a: string, b: string): boolean {
  * - POST /merchant/api/v1/charges/initialize
  * - GET  /merchant/api/v1/charges/:reference
  * - Webhook HMAC-SHA256 of JSON.stringify(data) via x-korapay-signature
- * - Refunds API exists; recurring uses Direct Debit authorizations (not auto-wired here)
+ * - Refunds API exists; recurring uses Direct Debit authorizations
+ * - Direct Debit mandate renewals stay behind OS_DIRECT_DEBIT_ENABLED (default off);
+ *   never auto-debit without an approved merchant mandate + owner authorize
  *
  * Amounts: Korapay uses major units (naira). Opero converts from kobo.
  */

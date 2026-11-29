@@ -29,9 +29,11 @@ type PurchaseRow = {
 type SubscriptionRow = {
   id: string;
   planCode?: string;
+  plan?: { code?: string; name?: string };
   status?: string;
   currentPeriodEnd?: string | null;
   graceUntil?: string | null;
+  cancelAtPeriodEnd?: boolean;
 };
 
 type VerifyBody = {
@@ -70,12 +72,19 @@ function BillingInner() {
   const [canRetry, setCanRetry] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [subscribeBusy, setSubscribeBusy] = useState<"OS_STARTER" | "OS_GROWTH" | null>(null);
+  const [renewBusyId, setRenewBusyId] = useState<string | null>(null);
+  const [cancelBusyId, setCancelBusyId] = useState<string | null>(null);
   const pollCount = useRef(0);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verifyAgainRef = useRef<(manual: boolean) => Promise<void>>(async () => {});
 
-  async function startOsCheckout(planCode: "OS_STARTER" | "OS_GROWTH") {
-    setSubscribeBusy(planCode);
+  async function startOsCheckout(
+    planCode: "OS_STARTER" | "OS_GROWTH",
+    purpose: "SUBSCRIPTION_START" | "SUBSCRIPTION_RENEW" = "SUBSCRIPTION_START",
+    subscriptionId?: string,
+  ) {
+    if (purpose === "SUBSCRIPTION_START") setSubscribeBusy(planCode);
+    if (purpose === "SUBSCRIPTION_RENEW" && subscriptionId) setRenewBusyId(subscriptionId);
     setError(null);
     const idempotencyKey =
       typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -88,14 +97,22 @@ function BillingInner() {
       method: "POST",
       json: {
         planCode,
-        purpose: "SUBSCRIPTION_START",
+        purpose,
+        ...(subscriptionId ? { subscriptionId } : {}),
         idempotencyKey,
         redirectUrl: `${window.location.origin}/organizations/${orgId}/billing`,
       },
     });
     setSubscribeBusy(null);
+    setRenewBusyId(null);
     if (status >= 400) {
-      setError(typeof body.message === "string" ? body.message : "Unable to start OS checkout");
+      setError(
+        typeof body.message === "string"
+          ? body.message
+          : purpose === "SUBSCRIPTION_RENEW"
+            ? "Unable to start OS renewal checkout"
+            : "Unable to start OS checkout",
+      );
       return;
     }
     if (body.checkout?.checkoutUrl) {
@@ -103,6 +120,32 @@ function BillingInner() {
       return;
     }
     setError("Checkout URL missing from response");
+  }
+
+  async function cancelSubscription(subscriptionId: string) {
+    setCancelBusyId(subscriptionId);
+    setError(null);
+    const { status, body } = await apiFetch<{ message?: string }>(
+      `/organizations/${orgId}/billing/subscriptions/${subscriptionId}/cancel`,
+      { method: "POST", json: {} },
+    );
+    setCancelBusyId(null);
+    if (status >= 400) {
+      setError(typeof body.message === "string" ? body.message : "Unable to schedule cancellation");
+      return;
+    }
+    await reloadBilling();
+  }
+
+  function planCodeOf(row: SubscriptionRow): "OS_STARTER" | "OS_GROWTH" | null {
+    const code = (row.planCode ?? row.plan?.code ?? "").toUpperCase();
+    if (code === "OS_STARTER" || code === "OS_GROWTH") return code;
+    return null;
+  }
+
+  function isRenewable(row: SubscriptionRow): boolean {
+    const status = (row.status ?? "").toUpperCase();
+    return ["ACTIVE", "GRACE", "PAST_DUE"].includes(status) && !row.cancelAtPeriodEnd;
   }
 
   const reloadBilling = useCallback(async () => {
@@ -362,13 +405,14 @@ function BillingInner() {
             <h2 className="text-xl text-ink">Opero OS subscriptions</h2>
             <p className="mt-2 text-sm text-muted">
               Starter and Growth unlock seats, monitoring pulse, and org-wide report generation.
-              Renewals are explicitly authorized checkouts — Opero does not auto-charge.
+              Renewals are explicitly authorized checkouts — Opero does not auto-charge without a
+              Direct Debit mandate.
             </p>
             <div className="mt-4 flex flex-wrap gap-3" data-testid="billing-os-subscribe">
               <Button
                 type="button"
                 loading={subscribeBusy === "OS_STARTER"}
-                disabled={Boolean(subscribeBusy)}
+                disabled={Boolean(subscribeBusy || renewBusyId || cancelBusyId)}
                 onClick={() => void startOsCheckout("OS_STARTER")}
               >
                 Subscribe OS Starter
@@ -377,12 +421,20 @@ function BillingInner() {
                 type="button"
                 variant="secondary"
                 loading={subscribeBusy === "OS_GROWTH"}
-                disabled={Boolean(subscribeBusy)}
+                disabled={Boolean(subscribeBusy || renewBusyId || cancelBusyId)}
                 onClick={() => void startOsCheckout("OS_GROWTH")}
               >
                 Subscribe OS Growth
               </Button>
             </div>
+            {subscriptions.some((s) => ["GRACE", "PAST_DUE"].includes((s.status ?? "").toUpperCase())) ? (
+              <div className="mt-4">
+                <Alert tone="warning" title="Subscription needs attention">
+                  One or more Opero OS subscriptions are in grace or past due. Renew below to restore
+                  full access before expiry.
+                </Alert>
+              </div>
+            ) : null}
             {subscriptions.length === 0 ? (
               <div className="mt-4">
                 <EmptyState
@@ -391,23 +443,71 @@ function BillingInner() {
                 />
               </div>
             ) : (
-              <ul className="mt-4 space-y-3">
-                {subscriptions.map((row) => (
-                  <li
-                    key={row.id}
-                    className="rounded-2xl border border-line bg-white/70 px-4 py-3"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-medium text-ink">{row.planCode ?? "Subscription"}</p>
-                      <Badge tone="info">{row.status ?? "UNKNOWN"}</Badge>
-                    </div>
-                    <p className="mt-1 text-sm text-muted">
-                      {row.currentPeriodEnd
-                        ? `Period ends ${new Date(row.currentPeriodEnd).toLocaleDateString()}`
-                        : "Period end not recorded"}
-                    </p>
-                  </li>
-                ))}
+              <ul className="mt-4 space-y-3" data-testid="billing-subscription-list">
+                {subscriptions.map((row) => {
+                  const code = planCodeOf(row);
+                  const renewable = isRenewable(row) && code != null;
+                  const status = (row.status ?? "UNKNOWN").toUpperCase();
+                  return (
+                    <li
+                      key={row.id}
+                      className="rounded-2xl border border-line bg-white/70 px-4 py-3"
+                      data-testid={`billing-subscription-${row.id}`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-medium text-ink">
+                          {row.planCode ?? row.plan?.code ?? "Subscription"}
+                        </p>
+                        <Badge
+                          tone={
+                            status === "ACTIVE"
+                              ? "success"
+                              : status === "GRACE" || status === "PAST_DUE"
+                                ? "warning"
+                                : "neutral"
+                          }
+                        >
+                          {row.status ?? "UNKNOWN"}
+                          {row.cancelAtPeriodEnd ? " · cancel scheduled" : ""}
+                        </Badge>
+                      </div>
+                      <p className="mt-1 text-sm text-muted">
+                        {row.currentPeriodEnd
+                          ? `Period ends ${new Date(row.currentPeriodEnd).toLocaleDateString()}`
+                          : "Period end not recorded"}
+                        {row.graceUntil
+                          ? ` · grace until ${new Date(row.graceUntil).toLocaleDateString()}`
+                          : ""}
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {renewable ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            loading={renewBusyId === row.id}
+                            disabled={Boolean(subscribeBusy || renewBusyId || cancelBusyId)}
+                            onClick={() => void startOsCheckout(code, "SUBSCRIPTION_RENEW", row.id)}
+                          >
+                            Renew
+                          </Button>
+                        ) : null}
+                        {["ACTIVE", "GRACE", "PAST_DUE"].includes(status) &&
+                        !row.cancelAtPeriodEnd ? (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            loading={cancelBusyId === row.id}
+                            disabled={Boolean(subscribeBusy || renewBusyId || cancelBusyId)}
+                            onClick={() => void cancelSubscription(row.id)}
+                          >
+                            Cancel at period end
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </section>

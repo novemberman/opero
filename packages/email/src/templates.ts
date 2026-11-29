@@ -308,3 +308,49 @@ export function buildSecurityNotificationEmail(input: {
     }),
   });
 }
+
+/** Manual OS subscription renewal reminder — never implies auto-debit. */
+export function buildSubscriptionRenewalReminderEmail(input: {
+  to: string;
+  organizationId: string;
+  subscriptionId: string;
+  planName: string;
+  planCode: string;
+  periodEndLabel: string;
+  renewUrl: string;
+  dayKey: string;
+}): EmailMessage {
+  return message({
+    to: input.to,
+    organizationId: input.organizationId,
+    subject: `${BRAND} subscription renewal reminder`,
+    templateKey: "subscription_renewal_reminder",
+    idempotencyKey: `subscription-renewal/${input.subscriptionId}/${input.dayKey}/${normalizeForIdempotency(input.to)}`,
+    textLines: [
+      `${BRAND} subscription renewal reminder`,
+      "",
+      `Your ${input.planName} (${input.planCode}) period ends on ${input.periodEndLabel}.`,
+      "Renew with an explicitly authorized checkout. Opero does not auto-charge without a Direct Debit mandate.",
+      "",
+      `Renew: ${input.renewUrl}`,
+      "",
+      `— ${BRAND}`,
+    ],
+    html: brandedHtml({
+      title: "Subscription renewal",
+      greeting: `Your ${escapeHtml(input.planName)} subscription is approaching period end.`,
+      paragraphs: [
+        `Plan: ${input.planCode}`,
+        `Period ends: ${input.periodEndLabel}`,
+        "Renew with an explicitly authorized checkout. Opero does not auto-charge without a Direct Debit mandate.",
+      ],
+      actionLabel: "Renew Opero OS",
+      actionUrl: input.renewUrl,
+      footer: "This is a reminder only — no payment was taken.",
+    }),
+  });
+}
+
+function normalizeForIdempotency(email: string): string {
+  return email.trim().toLowerCase();
+}

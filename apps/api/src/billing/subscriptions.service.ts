@@ -3,10 +3,15 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Optional,
 } from "@nestjs/common";
 import type { PrismaClient } from "@opero/database";
+import { buildSubscriptionRenewalReminderEmail } from "@opero/email";
+import { ConfigService } from "@nestjs/config";
 import { AuditService } from "../audit/audit.service";
+import type { ApiEnv } from "../config/env";
 import { PRISMA_CLIENT } from "../database/database.constants";
+import { OutboundEmailService } from "../email/outbound-email.service";
 import type { AuthenticatedUser } from "../types/express";
 
 @Injectable()
@@ -14,10 +19,12 @@ export class SubscriptionsService {
   constructor(
     @Inject(PRISMA_CLIENT) private readonly prisma: PrismaClient,
     private readonly audit: AuditService,
+    private readonly config: ConfigService<ApiEnv, true>,
+    @Optional() private readonly outboundEmail?: OutboundEmailService,
   ) {}
 
   async list(organizationId: string) {
-    return this.prisma.subscription.findMany({
+    const rows = await this.prisma.subscription.findMany({
       where: { organizationId },
       orderBy: { createdAt: "desc" },
       include: {
@@ -25,6 +32,11 @@ export class SubscriptionsService {
         events: { orderBy: { createdAt: "desc" }, take: 20 },
       },
     });
+    return rows.map((row) => ({
+      ...row,
+      planCode: row.plan.code,
+      planName: row.plan.name,
+    }));
   }
 
   async cancelAtPeriodEnd(input: {
@@ -96,7 +108,7 @@ export class SubscriptionsService {
   }
 
   /**
-   * Records a renewal reminder audit event. Does not debit the customer.
+   * Records a renewal reminder and emails OWNER/ADMIN. Does not debit the customer.
    */
   async recordRenewalReminder(input: {
     organizationId: string;
@@ -109,6 +121,40 @@ export class SubscriptionsService {
       include: { plan: { select: { code: true, name: true } } },
     });
     if (!sub) throw new NotFoundException("Subscription not found");
+
+    const dayKey = new Date().toISOString().slice(0, 10);
+    const periodEndLabel = sub.currentPeriodEnd
+      ? sub.currentPeriodEnd.toISOString().slice(0, 10)
+      : "soon";
+    const appOrigin = this.config.get("APP_ORIGIN", { infer: true }).replace(/\/$/, "");
+    const renewUrl = `${appOrigin}/organizations/${input.organizationId}/billing`;
+
+    const recipients = await this.prisma.membership.findMany({
+      where: {
+        organizationId: input.organizationId,
+        role: { in: ["OWNER", "ADMIN"] },
+      },
+      include: { user: { select: { email: true } } },
+    });
+
+    const emailResults: Array<{ to: string; status: string }> = [];
+    if (this.outboundEmail) {
+      for (const membership of recipients) {
+        const message = buildSubscriptionRenewalReminderEmail({
+          to: membership.user.email,
+          organizationId: input.organizationId,
+          subscriptionId: sub.id,
+          planName: sub.plan.name,
+          planCode: sub.plan.code,
+          periodEndLabel,
+          renewUrl,
+          dayKey,
+        });
+        const queued = await this.outboundEmail.enqueue(message);
+        emailResults.push({ to: membership.user.email, status: queued.status });
+      }
+    }
+
     await this.audit.record({
       action: "billing.subscription_renewal_reminder",
       entityType: "subscription",
@@ -120,9 +166,9 @@ export class SubscriptionsService {
         planCode: sub.plan.code,
         currentPeriodEnd: sub.currentPeriodEnd,
         status: sub.status,
-        // Explicit: reminder only — no automatic debit.
         autoDebit: false,
         renewalPath: "SUBSCRIPTION_RENEW_checkout",
+        emails: emailResults,
       },
     });
     return {
@@ -131,12 +177,13 @@ export class SubscriptionsService {
       currentPeriodEnd: sub.currentPeriodEnd,
       reminderRecorded: true,
       autoDebit: false as const,
+      emails: emailResults,
     };
   }
 
   /**
-   * Applies period expiry / grace transitions. Safe to call from verify paths
-   * or a future worker. Does not charge the customer.
+   * Applies period expiry / grace / cancel-at-period-end transitions.
+   * Safe to call from verify paths or the billing worker sweep. Does not charge.
    */
   async refreshStatus(organizationId: string, subscriptionId: string, at = new Date()) {
     const sub = await this.prisma.subscription.findFirst({
@@ -145,17 +192,26 @@ export class SubscriptionsService {
     if (!sub) throw new NotFoundException("Subscription not found");
 
     let next = sub.status;
-    if (sub.status === "ACTIVE" && sub.currentPeriodEnd && at > sub.currentPeriodEnd) {
-      next = sub.graceUntil && at <= sub.graceUntil ? "GRACE" : "EXPIRED";
+    const pastPeriodEnd =
+      Boolean(sub.currentPeriodEnd) && at > (sub.currentPeriodEnd as Date);
+
+    if (
+      pastPeriodEnd &&
+      (sub.status === "ACTIVE" || sub.status === "GRACE" || sub.status === "PAST_DUE")
+    ) {
+      if (sub.cancelAtPeriodEnd) {
+        next = "CANCELED";
+      } else if (sub.status === "ACTIVE" && sub.graceUntil && at <= sub.graceUntil) {
+        next = "GRACE";
+      } else if (sub.status === "GRACE" && sub.graceUntil && at > sub.graceUntil) {
+        next = "EXPIRED";
+      } else if (sub.status === "ACTIVE" && (!sub.graceUntil || at > sub.graceUntil)) {
+        next = "EXPIRED";
+      } else if (sub.status === "PAST_DUE") {
+        next = "EXPIRED";
+      }
     } else if (sub.status === "GRACE" && sub.graceUntil && at > sub.graceUntil) {
       next = "EXPIRED";
-    } else if (
-      sub.cancelAtPeriodEnd &&
-      sub.currentPeriodEnd &&
-      at > sub.currentPeriodEnd &&
-      (sub.status === "ACTIVE" || sub.status === "GRACE")
-    ) {
-      next = "CANCELED";
     }
 
     if (next === sub.status) return sub;

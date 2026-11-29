@@ -90,11 +90,24 @@ export const apiEnvSchema = z
     AI_ACCEPTANCE_MAX_SPEND_USD: z.coerce.number().positive().max(5).default(5),
     AI_ACCEPTANCE_MAX_INPUT_TOKENS: z.coerce.number().int().min(100).max(128_000).default(12_000),
     AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(1).max(16_384).default(4_000),
+    /**
+     * Commercial live-AI mode (separate from isolated acceptance).
+     * When AI_PROVIDER=openai and acceptance is off, commercial must be true
+     * after owner authorize — otherwise openai boot/use fails closed.
+     */
+    AI_COMMERCIAL_MODE: boolFromEnv.default(false),
+    AI_COMMERCIAL_MAX_REQUESTS_PER_DAY: z.coerce.number().int().min(1).max(10_000).default(100),
+    AI_COMMERCIAL_MAX_SPEND_USD_PER_DAY: z.coerce.number().positive().max(10_000).default(50),
     PAYMENT_PROVIDER: z.enum(["mock", "korapay"]).default("mock"),
     KORAPAY_SECRET_KEY: z.string().min(8).optional(),
     KORAPAY_PUBLIC_KEY: z.string().min(8).optional(),
     KORAPAY_BASE_URL: z.string().url().default("https://api.korapay.com"),
     BILLING_WEBHOOK_BASE_URL: z.string().url().optional(),
+    /**
+     * When true, Korapay Direct Debit mandate renewals may run.
+     * Default false — merchant capability + owner authorize required before prod flip.
+     */
+    OS_DIRECT_DEBIT_ENABLED: boolFromEnv.default(false),
     /**
      * When unset: API docs enabled outside production, disabled in production.
      * Set explicitly to force enable/disable in any environment.
@@ -300,11 +313,19 @@ export const apiEnvSchema = z
           message: "OPENAI_API_KEY and OPENAI_MODEL are required when AI_PROVIDER=openai",
         });
       }
-      if (!env.AI_ACCEPTANCE_MODE) {
+      if (!env.AI_ACCEPTANCE_MODE && !env.AI_COMMERCIAL_MODE) {
         ctx.addIssue({
           code: "custom",
-          path: ["AI_ACCEPTANCE_MODE"],
-          message: "AI_ACCEPTANCE_MODE=true is required when AI_PROVIDER=openai (cost governor)",
+          path: ["AI_COMMERCIAL_MODE"],
+          message:
+            "AI_ACCEPTANCE_MODE=true (rehearsal) or AI_COMMERCIAL_MODE=true (owner-authorized commercial) is required when AI_PROVIDER=openai",
+        });
+      }
+      if (env.AI_ACCEPTANCE_MODE && env.AI_COMMERCIAL_MODE) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["AI_COMMERCIAL_MODE"],
+          message: "AI_ACCEPTANCE_MODE and AI_COMMERCIAL_MODE are mutually exclusive",
         });
       }
     }

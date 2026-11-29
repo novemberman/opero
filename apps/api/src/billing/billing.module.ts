@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { createPaymentProvider, MockKorapayProvider } from "@opero/payments";
 import type { ApiEnv } from "../config/env";
 import { AuthModule } from "../auth/auth.module";
+import { EmailModule } from "../email/email.module";
 import { BillingController } from "./billing.controller";
 import { BillingService } from "./billing.service";
 import { CatalogService } from "./catalog.service";
@@ -16,7 +17,7 @@ import { BillingWebhooksController } from "./webhooks.controller";
 export { PAYMENT_PROVIDER };
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, EmailModule],
   controllers: [BillingController, BillingWebhooksController],
   providers: [
     CatalogService,
