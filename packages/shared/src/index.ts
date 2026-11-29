@@ -20,10 +20,26 @@ export {
 export {
   FREE_TIER_ENTITLEMENTS,
   XRAY_PRO_ENTITLEMENTS,
+  OS_ACTIVE_SUBSCRIPTION_STATUSES,
+  OS_PRODUCT_CODES,
   entitlementCodes,
   isEntitlementCode,
+  isOsActiveSubscriptionStatus,
+  isOsProductCode,
   type EntitlementCode,
+  type OsActiveSubscriptionStatus,
+  type OsProductCode,
 } from "./entitlements";
+
+export {
+  OS_QUEUE,
+  OS_MONITORING_PULSE_JOB,
+  buildOsMonitoringPulseSnapshot,
+  type OsMonitoringPulsePayload,
+  type OsMonitoringPulseSnapshot,
+  type OsPulseInputFacts,
+  type OsStatusResponse,
+} from "./os";
 
 export {
   PROCESSING_STAGES,

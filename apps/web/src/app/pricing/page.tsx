@@ -50,10 +50,11 @@ export default function PricingPage() {
         <section className="border-b border-border bg-navy text-text-inverse">
           <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-16">
             <p className="brand-kicker">Pricing</p>
-            <h1 className="mt-3 max-w-2xl font-display text-4xl sm:text-5xl">Opero plans</h1>
+            <h1 className="mt-3 max-w-2xl font-display text-4xl sm:text-5xl">Opero OS plans</h1>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-white/70">
-              Nigerian launch pricing for X-Ray and Opero OS. Amounts are shown in NGN. Purchases
-              keep the amount you checked out with.
+              Opero OS (Starter / Growth) is the workspace subscription most businesses take —
+              seats, monitoring, and org-wide X-Ray reporting. X-Ray Pro is a one-time report unlock.
+              Amounts are NGN; purchases keep the amount you checked out with.
             </p>
           </div>
         </section>

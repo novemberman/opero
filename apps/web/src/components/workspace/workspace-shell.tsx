@@ -20,7 +20,7 @@ import { cn } from "../../lib/cn";
 import { OperoLogo, OperoMark } from "../brand/opero-logo";
 import { Alert, Breadcrumbs, Button, Skeleton, Tooltip, buttonClassName } from "../ui";
 import { GuideProvider } from "../guide";
-import { WORKSPACE_NAV, breadcrumbsForPath } from "./nav-config";
+import { WORKSPACE_NAV, WORKSPACE_NAV_GROUPS, breadcrumbsForPath } from "./nav-config";
 import { NavIcon } from "./nav-icons";
 
 type OrgRow = {
@@ -121,37 +121,50 @@ function SidebarBody({
         )}
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-3" aria-label="Workspace">
-        {navItems.map((item) => {
-          const active = item.match(pathname, orgId);
-          const linkClass = cn(
-            "flex min-h-10 items-center gap-2.5 rounded-lg text-sm font-medium no-underline transition-colors",
-            "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
-            collapsed ? "justify-center px-2" : "px-3",
-            active
-              ? "bg-white/10 text-white shadow-[inset_3px_0_0_0_var(--color-gold)]"
-              : "text-white/60 hover:bg-white/5 hover:text-white",
-          );
-          const link = (
-            <Link
-              href={item.href(orgId)}
-              title={item.label}
-              onClick={onNavigate}
-              className={linkClass}
-              aria-label={item.label}
-              aria-current={active ? "page" : undefined}
-            >
-              <NavIcon id={item.id} />
-              {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
-            </Link>
-          );
-          if (!collapsed) {
-            return <div key={item.id}>{link}</div>;
-          }
+      <nav className="flex-1 space-y-3 overflow-y-auto px-2 py-3" aria-label="Workspace">
+        {WORKSPACE_NAV_GROUPS.map((group) => {
+          const items = navItems.filter((item) => item.group === group.id);
+          if (items.length === 0) return null;
           return (
-            <Tooltip key={item.id} content={item.label} className="flex w-full justify-center">
-              {link}
-            </Tooltip>
+            <div key={group.id} className="space-y-0.5">
+              {!collapsed ? (
+                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/40">
+                  {group.label}
+                </p>
+              ) : null}
+              {items.map((item) => {
+                const active = item.match(pathname, orgId);
+                const linkClass = cn(
+                  "flex min-h-10 items-center gap-2.5 rounded-lg text-sm font-medium no-underline transition-colors",
+                  "focus-visible:outline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                  collapsed ? "justify-center px-2" : "px-3",
+                  active
+                    ? "bg-white/10 text-white shadow-[inset_3px_0_0_0_var(--color-gold)]"
+                    : "text-white/60 hover:bg-white/5 hover:text-white",
+                );
+                const link = (
+                  <Link
+                    href={item.href(orgId)}
+                    title={item.label}
+                    onClick={onNavigate}
+                    className={linkClass}
+                    aria-label={item.label}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <NavIcon id={item.id} />
+                    {collapsed ? <span className="sr-only">{item.label}</span> : item.label}
+                  </Link>
+                );
+                if (!collapsed) {
+                  return <div key={item.id}>{link}</div>;
+                }
+                return (
+                  <Tooltip key={item.id} content={item.label} className="flex w-full justify-center">
+                    {link}
+                  </Tooltip>
+                );
+              })}
+            </div>
           );
         })}
       </nav>

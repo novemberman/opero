@@ -42,3 +42,20 @@ export const XRAY_PRO_ENTITLEMENTS: readonly EntitlementCode[] = [
 export function isEntitlementCode(value: string): value is EntitlementCode {
   return (entitlementCodes as readonly string[]).includes(value);
 }
+
+/** Commercial Opero OS subscription product codes. */
+export const OS_PRODUCT_CODES = ["OS_STARTER", "OS_GROWTH"] as const;
+export type OsProductCode = (typeof OS_PRODUCT_CODES)[number];
+
+export function isOsProductCode(value: string): value is OsProductCode {
+  return (OS_PRODUCT_CODES as readonly string[]).includes(value);
+}
+
+/** Subscription statuses that grant OS workspace entitlements (including grace). */
+export const OS_ACTIVE_SUBSCRIPTION_STATUSES = ["ACTIVE", "GRACE", "PAST_DUE"] as const;
+
+export type OsActiveSubscriptionStatus = (typeof OS_ACTIVE_SUBSCRIPTION_STATUSES)[number];
+
+export function isOsActiveSubscriptionStatus(value: string): value is OsActiveSubscriptionStatus {
+  return (OS_ACTIVE_SUBSCRIPTION_STATUSES as readonly string[]).includes(value);
+}

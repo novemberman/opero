@@ -321,6 +321,7 @@ model Organization {
   enterpriseQuoteRequests    EnterpriseQuoteRequest[]
   outboundEmailMessages      OutboundEmailMessage[]
   inboundEmailMessages       InboundEmailMessage[]
+  osMonitoringPulses         OsMonitoringPulse[]
 
   @@map("organizations")
 }
@@ -1603,6 +1604,25 @@ model SubscriptionEvent {
 
   @@index([subscriptionId, createdAt])
   @@map("subscription_events")
+}
+
+/// Deterministic Opero OS monitoring pulse snapshots (no LLM).
+model OsMonitoringPulse {
+  id               String   @id @default(uuid()) @db.Uuid
+  organizationId   String   @map("organization_id") @db.Uuid
+  generatedAt      DateTime @map("generated_at")
+  tone             String
+  headline         String
+  snapshot         Json
+  requestedByUserId String? @map("requested_by_user_id") @db.Uuid
+  reason           String   @default("scheduled")
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, generatedAt])
+  @@index([organizationId, createdAt])
+  @@map("os_monitoring_pulses")
 }
 
 model EnterpriseQuoteRequest {

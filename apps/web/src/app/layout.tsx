@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     template: "%s · Opero",
   },
   description:
-    "Opero is an AI-assisted Business Operating System. This environment hosts Opero X-Ray financial intelligence.",
+    "Opero is an AI-assisted Business Operating System. Subscribe to Opero OS; X-Ray is the financial diagnostics module inside it.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
