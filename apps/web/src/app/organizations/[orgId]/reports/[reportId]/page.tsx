@@ -4,6 +4,7 @@ import { roleHasPermission, type MembershipRole } from "@opero/shared";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { ReportGuideBridge } from "../../../../../components/guide/guide-context-bridge";
 import { apiDownload, apiErrorMessage, apiFetch } from "../../../../../lib/api";
 import {
   fetchInterpretationOptions,
@@ -468,6 +469,17 @@ export default function ReportDetailPage() {
 
   return (
     <>
+      <ReportGuideBridge
+        orgId={orgId}
+        reportId={reportId}
+        reportStatus={report?.status ?? null}
+        hasLimitations={
+          shown
+            ? (shown.score.limitations?.length ?? 0) > 0 || (shown.disclosures?.length ?? 0) > 0
+            : null
+        }
+        readinessStatus={shown?.readinessStatus ?? null}
+      />
       <div className="mx-auto max-w-6xl py-10">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>

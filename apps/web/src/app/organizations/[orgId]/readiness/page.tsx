@@ -4,6 +4,7 @@ import { roleHasPermission, type MembershipRole } from "@opero/shared";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { ReadinessGuideBridge } from "../../../../components/guide/guide-context-bridge";
 import { ReadinessChecklist } from "../../../../components/readiness/readiness-checklist";
 import { ReadinessIssues } from "../../../../components/readiness/readiness-issues";
 import { ReadinessStatusPanel } from "../../../../components/readiness/readiness-status-panel";
@@ -176,6 +177,14 @@ function ReadinessContent() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8" data-testid="readiness-workspace">
+      <ReadinessGuideBridge
+        orgId={orgId}
+        documentId={scopeDocumentIds[0] ?? null}
+        runId={runId || assessment?.diagnosticRunId || null}
+        status={assessment?.status ?? null}
+        issues={assessment?.issues ?? null}
+        checklist={assessment?.checklist ?? null}
+      />
       <header>
         <p className="brand-kicker">
           Opero X-Ray

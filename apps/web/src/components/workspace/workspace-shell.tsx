@@ -19,6 +19,7 @@ import { apiErrorMessage, apiFetch, resetCsrfToken } from "../../lib/api";
 import { cn } from "../../lib/cn";
 import { OperoLogo, OperoMark } from "../brand/opero-logo";
 import { Alert, Breadcrumbs, Button, Skeleton, Tooltip, buttonClassName } from "../ui";
+import { GuideProvider } from "../guide";
 import { WORKSPACE_NAV, breadcrumbsForPath } from "./nav-config";
 import { NavIcon } from "./nav-icons";
 
@@ -337,6 +338,7 @@ export function WorkspaceShell({
   }
 
   return (
+    <GuideProvider orgId={orgId}>
     <div className="flex min-h-dvh bg-workspace text-text">
       <a className="skip-link" href="#main">
         Skip to content
@@ -485,5 +487,6 @@ export function WorkspaceShell({
         </main>
       </div>
     </div>
+    </GuideProvider>
   );
 }
