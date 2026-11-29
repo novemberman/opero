@@ -81,11 +81,21 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | OS-CC | Opero OS Command Center | **PASS · LIVE** | seats + monitoring pulse + Command Center UI — `OPERO-OS-COMMAND-CENTER-ACCEPTANCE.md` |
 | GUIDE-V1 | Opero Guide V1 | **PASS · LIVE** | `NEXT_PUBLIC_GUIDE_V1=1` · runtime `guideV1:true` — `OPERO-GUIDE-V1-IMPLEMENTATION-ACCEPTANCE.md` |
 | OS-GUIDE-PROD | OS + Guide production deploy | **PASS** | release `b164ab4…` api/worker/web — `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md` |
+| OS-FULL | Opero OS Full A–D | **PASS · LIVE** | merge `c06f057` · prod `c99a972…` — `OPERO-OS-FULL-PRODUCTION-DEPLOY-ACCEPTANCE.md` |
 | PAUL-RW-REV | Paul Railway MEMBER revoke | **PASS · EXECUTED** | 2026-11-29T07:40:35Z · app ANALYST preserved — `OPERO-PAUL-RAILWAY-REVOKE-ACCEPTANCE.md` |
 
 ---
 
 ## Change log
+
+### 2026-11-29T08:08Z — Opero OS Full production deploy (PASS)
+
+**Authorization:** `AUTHORIZE OPERO OS FULL PRODUCTION DEPLOY`.  
+**Release:** `c99a972d30006e197adc1641823931978b953b52`.  
+**Tips:** API `0324c9f6-…` · worker `e2c59e0f-…` · web `63eda242-…` SUCCESS.  
+**Migration:** `20261129090000_opero_os_full` applied (20 migrations).  
+**Preserved:** Guide `NEXT_PUBLIC_GUIDE_V1=1`. Live AI / Direct Debit **off**.  
+**Deliverable:** `OPERO-OS-FULL-PRODUCTION-DEPLOY-ACCEPTANCE.md`.
 
 ### 2026-11-29T07:40:35Z — Paul Railway access revoke (PASS)
 

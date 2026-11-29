@@ -2,10 +2,11 @@
 
 **Date:** 2026-11-29  
 **Branch:** `feature/opero-os-full` → `main`  
-**Status:** **MERGED TO MAIN · NOT DEPLOYED · PRODUCTION ENABLE NO-GO**  
-**Authorization:** `AUTHORIZE OPERO OS FULL MERGE TO MAIN`  
-**Merge:** `c06f057` (feat `d56e569`)  
-**Scope:** A subscription lifecycle · B AI Approval Center · C ops alerts · D Action Inbox + Entities · commercial AI governor env gates
+**Status:** **MERGED TO MAIN · PRODUCTION DEPLOYED**  
+**Authorization:** `AUTHORIZE OPERO OS FULL MERGE TO MAIN` + `AUTHORIZE OPERO OS FULL PRODUCTION DEPLOY`  
+**Merge:** `c06f057` (feat `d56e569`) · **Production release:** `c99a972…`  
+**Scope:** A subscription lifecycle · B AI Approval Center · C ops alerts · D Action Inbox + Entities · commercial AI governor env gates  
+**Companion:** `OPERO-OS-FULL-PRODUCTION-DEPLOY-ACCEPTANCE.md`
 
 **STOP FOR OWNER REVIEW.**
 
@@ -22,7 +23,8 @@
 | Commercial AI env (`AI_COMMERCIAL_MODE`) | **PASS** (fail-closed without acceptance/commercial) |
 | Migration `20261129090000_opero_os_full` | **IN TREE** (not applied to prod) |
 | Merge to `main` | **PASS** — `c06f057` on `origin/main` |
-| Production deploy / live AI / Direct Debit | **NOT DONE** |
+| Production deploy | **PASS** — api/worker/web @ `c99a972…` · migration applied |
+| Live AI / Direct Debit | **NOT DONE** (separate authorize) |
 
 ---
 
@@ -58,14 +60,6 @@ OS_DIRECT_DEBIT_ENABLED=true
 
 ---
 
-## STOP AFTER MERGE
+## STOP AFTER PRODUCTION DEPLOY
 
-Merged to `main` under owner authorize. No production deploy, migration apply, live AI, or Direct Debit enablement in this authorize.
-
-Next:
-
-```text
-AUTHORIZE OPERO OS FULL PRODUCTION DEPLOY
-migrations=apply
-services=api,worker,web
-```
+Opero OS Full is live. Live AI and Direct Debit remain off until separately authorized.
