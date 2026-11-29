@@ -7,6 +7,7 @@ describe("isGuideV1Enabled", () => {
     expect(isGuideV1Enabled({ NEXT_PUBLIC_GUIDE_V1: "" })).toBe(false);
     expect(isGuideV1Enabled({ NEXT_PUBLIC_GUIDE_V1: "0" })).toBe(false);
     expect(isGuideV1Enabled({ NEXT_PUBLIC_GUIDE_V1: "false" })).toBe(false);
+    expect(isGuideV1Enabled({ GUIDE_V1: "1" })).toBe(true);
   });
 
   it("enables only for explicit truthy values", () => {

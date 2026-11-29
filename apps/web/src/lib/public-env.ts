@@ -10,6 +10,8 @@ import { SAME_ORIGIN_API_BASE_URL } from "./api-proxy";
 
 export type OperoPublicEnv = {
   apiBaseUrl: string;
+  /** Runtime Guide V1 flag (Docker builds omit NEXT_PUBLIC_* at compile time). */
+  guideV1?: boolean;
 };
 
 export const OPERO_PUBLIC_ENV_GLOBAL = "__OPERO_PUBLIC_ENV__";
@@ -100,12 +102,23 @@ export function resolveApiBaseUrl(options?: {
   return DEFAULT_API_BASE_URL;
 }
 
+const GUIDE_TRUTHY = new Set(["1", "true", "on", "yes"]);
+
+/** Read Guide V1 enablement from server process env (request-time / Railway runtime). */
+export function readGuideV1EnabledFromProcessEnv(env: EnvMap = process.env): boolean {
+  const raw = (env.NEXT_PUBLIC_GUIDE_V1 ?? env.GUIDE_V1)?.trim().toLowerCase();
+  if (!raw) return false;
+  return GUIDE_TRUTHY.has(raw);
+}
+
 export function getPublicEnvForInjection(env: EnvMap = process.env): OperoPublicEnv {
+  const guideV1 = readGuideV1EnabledFromProcessEnv(env);
   if (preferSameOriginApi(env)) {
-    return { apiBaseUrl: SAME_ORIGIN_API_BASE_URL };
+    return { apiBaseUrl: SAME_ORIGIN_API_BASE_URL, guideV1 };
   }
   const absolute = readApiBaseUrlFromProcessEnv(env);
   return {
     apiBaseUrl: absolute ? normalizeApiBaseUrl(absolute) : DEFAULT_API_BASE_URL,
+    guideV1,
   };
 }

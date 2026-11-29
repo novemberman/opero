@@ -78,7 +78,7 @@ describe("getPublicEnvForInjection", () => {
         NEXT_PUBLIC_API_BASE_URL: "https://opero-staging.up.railway.app",
         API_PROXY_TARGET: "https://opero-staging.up.railway.app",
       }),
-    ).toEqual({ apiBaseUrl: SAME_ORIGIN_API_BASE_URL });
+    ).toEqual({ apiBaseUrl: SAME_ORIGIN_API_BASE_URL, guideV1: false });
   });
 
   it("can inject an absolute URL when same-origin mode is explicitly disabled", () => {
@@ -87,7 +87,18 @@ describe("getPublicEnvForInjection", () => {
         NEXT_PUBLIC_API_SAME_ORIGIN: "false",
         NEXT_PUBLIC_API_BASE_URL: "https://opero-staging.up.railway.app",
       }),
-    ).toEqual({ apiBaseUrl: "https://opero-staging.up.railway.app/api/v1" });
+    ).toEqual({
+      apiBaseUrl: "https://opero-staging.up.railway.app/api/v1",
+      guideV1: false,
+    });
+  });
+
+  it("injects guideV1 when NEXT_PUBLIC_GUIDE_V1 is truthy at runtime", () => {
+    expect(
+      getPublicEnvForInjection({
+        NEXT_PUBLIC_GUIDE_V1: "1",
+      }),
+    ).toEqual({ apiBaseUrl: SAME_ORIGIN_API_BASE_URL, guideV1: true });
   });
 });
 
