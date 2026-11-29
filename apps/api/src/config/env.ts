@@ -402,12 +402,19 @@ export const apiEnvSchema = z
         }
       }
     }
-    if (isProduction && !env.EMERGENCY_DISABLE_UPLOADS && !env.PILOT_UPLOAD_ENABLED) {
+    // Restricted pilot: open uploads require a timed single-org allowlist.
+    // Commercial mode (PILOT_MODE=false) may leave uploads open without allowlist.
+    if (
+      isProduction &&
+      env.PILOT_MODE &&
+      !env.EMERGENCY_DISABLE_UPLOADS &&
+      !env.PILOT_UPLOAD_ENABLED
+    ) {
       ctx.addIssue({
         code: "custom",
         path: ["PILOT_UPLOAD_ENABLED"],
         message:
-          "PILOT_UPLOAD_ENABLED must be true when EMERGENCY_DISABLE_UPLOADS=false in production (timed org allowlist required)",
+          "PILOT_UPLOAD_ENABLED must be true when EMERGENCY_DISABLE_UPLOADS=false in production while PILOT_MODE=true (timed org allowlist required)",
       });
     }
     if (env.SYNTHETIC_ENTITLEMENT_ENABLED) {

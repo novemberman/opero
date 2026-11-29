@@ -420,6 +420,56 @@ describe("parseApiEnv", () => {
     expect(env.PILOT_MAX_ORGANIZATIONS).toBe(25);
   });
 
+  it("requires timed upload allowlist when pilot mode leaves uploads open in production", () => {
+    expect(() =>
+      parseApiEnv({
+        ...valid,
+        NODE_ENV: "production",
+        APP_ENV: "production",
+        DOCUMENT_STORAGE_DRIVER: "s3",
+        S3_ENDPOINT: "https://s3.example.com",
+        S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+        S3_SECRET_ACCESS_KEY: "secretsecret",
+        ...deployedResend,
+        PAYMENT_PROVIDER: "korapay",
+        KORAPAY_SECRET_KEY: "sk_live_examplekey",
+        APP_ORIGIN: "https://app.example.com",
+        REDIS_PASSWORD: "prod-redis-password",
+        PILOT_MODE: "true",
+        PUBLIC_REGISTRATION_ENABLED: "false",
+        EMERGENCY_DISABLE_UPLOADS: "false",
+        PILOT_UPLOAD_ENABLED: "false",
+      }),
+    ).toThrow(/PILOT_UPLOAD_ENABLED/);
+  });
+
+  it("accepts commercial production open registration and global uploads", () => {
+    const env = parseApiEnv({
+      ...valid,
+      NODE_ENV: "production",
+      APP_ENV: "production",
+      DOCUMENT_STORAGE_DRIVER: "s3",
+      S3_ENDPOINT: "https://s3.example.com",
+      S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+      S3_SECRET_ACCESS_KEY: "secretsecret",
+      ...deployedResend,
+      PAYMENT_PROVIDER: "korapay",
+      KORAPAY_SECRET_KEY: "sk_live_examplekey",
+      APP_ORIGIN: "https://app.example.com",
+      REDIS_PASSWORD: "prod-redis-password",
+      PILOT_MODE: "false",
+      PUBLIC_REGISTRATION_ENABLED: "true",
+      EMERGENCY_DISABLE_UPLOADS: "false",
+      EMERGENCY_DISABLE_CHECKOUT: "false",
+      PILOT_UPLOAD_ENABLED: "false",
+    });
+    expect(env.PILOT_MODE).toBe(false);
+    expect(env.PUBLIC_REGISTRATION_ENABLED).toBe(true);
+    expect(env.EMERGENCY_DISABLE_UPLOADS).toBe(false);
+    expect(env.EMERGENCY_DISABLE_CHECKOUT).toBe(false);
+    expect(env.PILOT_UPLOAD_ENABLED).toBe(false);
+  });
+
   it("resolves API docs off by default in production", () => {
     expect(
       resolveEnableApiDocs({

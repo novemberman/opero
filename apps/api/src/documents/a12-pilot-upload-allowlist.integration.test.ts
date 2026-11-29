@@ -490,7 +490,7 @@ describe("A12-A2-U pilot upload allowlist", () => {
       ).toThrow(/PILOT_UPLOAD_ORG_ID|PILOT_UPLOAD_EXPIRES_AT/);
     });
 
-    it("requires pilot upload allowlist when production opens uploads", () => {
+    it("requires pilot upload allowlist when production pilot mode opens uploads", () => {
       expect(() =>
         parseApiEnv({
           ...base,
@@ -508,10 +508,39 @@ describe("A12-A2-U pilot upload allowlist", () => {
           APP_ORIGIN: "https://app.example.com",
           REDIS_PASSWORD: "prod-redis-password",
           COOKIE_SECURE: "true",
+          PILOT_MODE: "true",
+          PUBLIC_REGISTRATION_ENABLED: "false",
           EMERGENCY_DISABLE_UPLOADS: "false",
           PILOT_UPLOAD_ENABLED: "false",
         }),
       ).toThrow(/PILOT_UPLOAD_ENABLED/);
+    });
+
+    it("allows commercial production open uploads without allowlist", () => {
+      const env = parseApiEnv({
+        ...base,
+        NODE_ENV: "production",
+        APP_ENV: "production",
+        DOCUMENT_STORAGE_DRIVER: "s3",
+        S3_ENDPOINT: "https://s3.example.com",
+        S3_ACCESS_KEY_ID: "AKIAEXAMPLE",
+        S3_SECRET_ACCESS_KEY: "secretsecret",
+        MAIL_DRIVER: "resend",
+        RESEND_API_KEY: "re_test_key_value",
+        MAIL_FROM_ADDRESS: "Opero <noreply@example.com>",
+        PAYMENT_PROVIDER: "korapay",
+        KORAPAY_SECRET_KEY: "sk_live_examplekey",
+        APP_ORIGIN: "https://app.example.com",
+        REDIS_PASSWORD: "prod-redis-password",
+        COOKIE_SECURE: "true",
+        PILOT_MODE: "false",
+        PUBLIC_REGISTRATION_ENABLED: "true",
+        EMERGENCY_DISABLE_UPLOADS: "false",
+        PILOT_UPLOAD_ENABLED: "false",
+      });
+      expect(env.PILOT_MODE).toBe(false);
+      expect(env.PILOT_UPLOAD_ENABLED).toBe(false);
+      expect(env.EMERGENCY_DISABLE_UPLOADS).toBe(false);
     });
   });
 });
