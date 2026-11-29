@@ -56,6 +56,7 @@ export {
   buildPaymentReceiptEmail,
   buildReportAvailabilityEmail,
   buildSecurityNotificationEmail,
+  buildSubscriptionRenewalReminderEmail,
   buildTeamInvitationEmail,
   buildVerificationEmail,
 } from "./templates.js";

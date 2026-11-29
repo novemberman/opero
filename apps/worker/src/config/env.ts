@@ -10,6 +10,13 @@ export const workerEnvSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     APP_ENV: z.enum(["development", "test", "staging", "production"]).optional(),
     APP_VERSION: z.string().min(1).optional(),
+    /** Public web origin for renewal deep-links in reminder emails. */
+    APP_ORIGIN: z.string().url().default("https://opero.africa"),
+    /**
+     * When true, Korapay Direct Debit mandate renewals may run.
+     * Default false — merchant capability + owner authorize required.
+     */
+    OS_DIRECT_DEBIT_ENABLED: boolFromEnv.default(false),
     LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
     REDIS_HOST: z.string().min(1).default("127.0.0.1"),
     REDIS_PORT: z.coerce.number().int().min(1).max(65535).default(63799),
@@ -42,6 +49,9 @@ export const workerEnvSchema = z
     AI_ACCEPTANCE_MAX_SPEND_USD: z.coerce.number().positive().max(5).default(5),
     AI_ACCEPTANCE_MAX_INPUT_TOKENS: z.coerce.number().int().min(100).max(128_000).default(12_000),
     AI_ACCEPTANCE_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(1).max(16_384).default(4_000),
+    AI_COMMERCIAL_MODE: boolFromEnv.default(false),
+    AI_COMMERCIAL_MAX_REQUESTS_PER_DAY: z.coerce.number().int().min(1).max(10_000).default(100),
+    AI_COMMERCIAL_MAX_SPEND_USD_PER_DAY: z.coerce.number().positive().max(10_000).default(50),
     /** `mock` is staging-safe filesystem sink; forbidden in production. Never calls Resend. */
     MAIL_DRIVER: z.enum(["dev", "smtp", "resend", "mock"]).default("dev"),
     MAIL_DIR: z.string().min(1).default(".data/mail"),

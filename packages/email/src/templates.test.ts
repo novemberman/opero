@@ -4,6 +4,7 @@ import {
   buildPaymentReceiptEmail,
   buildReportAvailabilityEmail,
   buildSecurityNotificationEmail,
+  buildSubscriptionRenewalReminderEmail,
   buildTeamInvitationEmail,
   buildVerificationEmail,
 } from "./templates.js";
@@ -67,6 +68,18 @@ describe("templates and suppression", () => {
         summary: "New login from a new device.",
       }).templateKey,
     ).toBe("security_notification");
+    expect(
+      buildSubscriptionRenewalReminderEmail({
+        to: "owner@example.com",
+        organizationId: "00000000-0000-4000-8000-000000000001",
+        subscriptionId: "00000000-0000-4000-8000-000000000002",
+        planName: "Opero OS Starter",
+        planCode: "OS_STARTER",
+        periodEndLabel: "2026-12-01",
+        renewUrl: "https://opero.africa/organizations/x/billing",
+        dayKey: "2026-11-29",
+      }).templateKey,
+    ).toBe("subscription_renewal_reminder");
   });
 
   it("suppresses sends for hard-bounce addresses", () => {

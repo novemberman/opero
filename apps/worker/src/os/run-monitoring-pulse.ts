@@ -141,6 +141,34 @@ export async function runMonitoringPulseForOrganization(
     },
   });
 
+  if (pulse.tone === "attention" || pulse.tone === "critical") {
+    const day = at.toISOString().slice(0, 10);
+    const kind = `pulse.${pulse.tone}`;
+    const dedupeKey = `${kind}:${day}`;
+    await prisma.osAlert.upsert({
+      where: {
+        organizationId_dedupeKey: {
+          organizationId: input.organizationId,
+          dedupeKey,
+        },
+      },
+      create: {
+        organizationId: input.organizationId,
+        severity: pulse.tone === "critical" ? "CRITICAL" : "ATTENTION",
+        kind,
+        title: pulse.headline,
+        body: pulse.headline,
+        payload: pulse as unknown as Prisma.InputJsonValue,
+        dedupeKey,
+      },
+      update: {
+        title: pulse.headline,
+        body: pulse.headline,
+        payload: pulse as unknown as Prisma.InputJsonValue,
+      },
+    });
+  }
+
   return { ok: true, pulse };
 }
 

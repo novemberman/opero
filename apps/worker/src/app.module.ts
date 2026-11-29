@@ -3,6 +3,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule, ConfigService } from "@nestjs/config";
 import { LoggerModule } from "nestjs-pino";
 import { AiModule } from "./ai/ai.module";
+import { BillingWorkerModule } from "./billing/billing.module";
 import { parseWorkerEnv, type WorkerEnv } from "./config/env";
 import { DiagnosticsModule } from "./diagnostics/diagnostics.module";
 import { DocumentsModule } from "./documents/documents.module";
@@ -68,6 +69,7 @@ import { ReportsModule } from "./reports/reports.module";
     ExampleModule,
     OpsModule,
     OsWorkerModule,
+    BillingWorkerModule,
     DocumentsModule,
     EmailWorkerModule,
     DiagnosticsModule,
