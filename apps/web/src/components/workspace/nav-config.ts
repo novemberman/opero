@@ -1,19 +1,29 @@
 import type { Permission } from "@opero/shared";
 
+export type WorkspaceNavGroup = "os" | "xray" | "admin";
+
 export type WorkspaceNavItem = {
   id: string;
   label: string;
   href: (orgId: string) => string;
   permission: Permission;
+  group: WorkspaceNavGroup;
   match: (pathname: string, orgId: string) => boolean;
 };
+
+export const WORKSPACE_NAV_GROUPS: Array<{ id: WorkspaceNavGroup; label: string }> = [
+  { id: "os", label: "Opero OS" },
+  { id: "xray", label: "X-Ray" },
+  { id: "admin", label: "Workspace" },
+];
 
 export const WORKSPACE_NAV: WorkspaceNavItem[] = [
   {
     id: "overview",
-    label: "Overview",
+    label: "Command Center",
     href: (orgId) => `/organizations/${orgId}`,
     permission: "org:read",
+    group: "os",
     match: (pathname, orgId) => pathname === `/organizations/${orgId}`,
   },
   {
@@ -21,6 +31,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Documents",
     href: (orgId) => `/organizations/${orgId}/documents`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/documents`),
   },
   {
@@ -28,6 +39,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Diagnostics",
     href: (orgId) => `/organizations/${orgId}/diagnostics`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/diagnostics`),
   },
   {
@@ -35,6 +47,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Readiness",
     href: (orgId) => `/organizations/${orgId}/readiness`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/readiness`),
   },
   {
@@ -42,6 +55,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Reconciliations",
     href: (orgId) => `/organizations/${orgId}/reconciliations`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/reconciliations`),
   },
   {
@@ -49,6 +63,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "AI interpretation",
     href: (orgId) => `/organizations/${orgId}/ai`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/ai`),
   },
   {
@@ -56,6 +71,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Reports",
     href: (orgId) => `/organizations/${orgId}/reports`,
     permission: "xray:read",
+    group: "xray",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/reports`),
   },
   {
@@ -63,6 +79,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Billing",
     href: (orgId) => `/organizations/${orgId}/billing`,
     permission: "billing:read",
+    group: "admin",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/billing`),
   },
   {
@@ -70,6 +87,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Members",
     href: (orgId) => `/organizations/${orgId}/members`,
     permission: "org:read",
+    group: "admin",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/members`),
   },
   {
@@ -77,6 +95,7 @@ export const WORKSPACE_NAV: WorkspaceNavItem[] = [
     label: "Settings",
     href: (orgId) => `/organizations/${orgId}/settings`,
     permission: "org:read",
+    group: "admin",
     match: (pathname, orgId) => pathname.startsWith(`/organizations/${orgId}/settings`),
   },
 ];

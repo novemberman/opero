@@ -5,25 +5,18 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../../../lib/api";
-import { Alert, Badge, Card, EmptyState, Skeleton, buttonClassName } from "../../../components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton, buttonClassName } from "../../../components/ui";
 
 type DocumentRow = {
   id: string;
   originalFilename: string;
-  format: string;
   processingStatus: string;
-  scanStatus: string;
-  extractionStatus: string;
-  uploadedAt: string;
 };
 
 type DiagnosticRun = {
   id: string;
   status: string;
-  currency: string | null;
   periodLabel: string | null;
-  createdAt: string;
-  completedAt: string | null;
   score?: { status: string; overallScore: number | null } | null;
 };
 
@@ -31,20 +24,53 @@ type ReportRow = {
   id: string;
   title: string;
   status: string;
-  verifiedPublication: boolean;
-  publishedAt: string | null;
-  createdAt: string;
 };
 
 type OrgInfo = { name: string; slug: string };
 
-function statusTone(
-  status: string,
+type OsStatus = {
+  hasActiveOs: boolean;
+  subscription: {
+    id: string;
+    status: string;
+    planCode: string;
+    planName: string;
+    currentPeriodEnd: string | null;
+    cancelAtPeriodEnd: boolean;
+  } | null;
+  seats: {
+    limit: number | null;
+    used: number;
+    members: number;
+    pendingInvites: number;
+    remaining: number | null;
+  };
+  monitoring: {
+    dailyLimit: number | null;
+    pulsesUsedToday: number;
+    remainingToday: number | null;
+    latest: {
+      tone: string;
+      headline: string;
+      documentsNeedingReview: number;
+      readinessStatus: string | null;
+      latestOverallScore: number | null;
+      generatedAt: string;
+    } | null;
+  };
+  xray: {
+    canGenerateReport: boolean;
+    canAccessFullReport: boolean;
+    canDownloadPdf: boolean;
+  };
+};
+
+function pulseTone(
+  tone: string | undefined,
 ): "neutral" | "success" | "warning" | "error" | "info" | "emerald" {
-  const value = status.toUpperCase();
-  if (["READY", "SUCCEEDED", "CLEAN", "PUBLISHED", "COMPLETE"].includes(value)) return "success";
-  if (["REVIEW_REQUIRED", "PENDING", "QUEUED", "RUNNING", "DRAFT"].includes(value)) return "warning";
-  if (["FAILED", "REJECTED", "INFECTED", "ERROR"].includes(value)) return "error";
+  if (tone === "healthy") return "success";
+  if (tone === "attention") return "warning";
+  if (tone === "critical") return "error";
   return "neutral";
 }
 
@@ -54,24 +80,29 @@ export default function OrganizationDashboardPage() {
 
   const [org, setOrg] = useState<OrgInfo | null>(null);
   const [role, setRole] = useState<MembershipRole | null>(null);
+  const [os, setOs] = useState<OsStatus | null>(null);
   const [documents, setDocuments] = useState<DocumentRow[]>([]);
   const [runs, setRuns] = useState<DiagnosticRun[]>([]);
   const [reports, setReports] = useState<ReportRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pulseBusy, setPulseBusy] = useState(false);
+  const [subscribeBusy, setSubscribeBusy] = useState<"OS_STARTER" | "OS_GROWTH" | null>(null);
 
   const canWrite = role ? roleHasPermission(role, "xray:write") : false;
-  const canReadXray = role ? roleHasPermission(role, "xray:read") : false;
+  const canUpdateOrg = role ? roleHasPermission(role, "org:update") : false;
+  const canManageBilling = role ? roleHasPermission(role, "billing:manage") : false;
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [orgRes, orgsRes, docsRes, runsRes, reportsRes] = await Promise.all([
+      const [orgRes, orgsRes, osRes, docsRes, runsRes, reportsRes] = await Promise.all([
         apiFetch<{ organization?: OrgInfo; message?: string }>(`/organizations/${orgId}`),
         apiFetch<{
           organizations?: Array<{ role: string; organization: { id: string } }>;
         }>("/organizations"),
+        apiFetch<{ status?: OsStatus; message?: string }>(`/organizations/${orgId}/os/status`),
         apiFetch<{ documents?: DocumentRow[]; message?: string }>(
           `/organizations/${orgId}/documents`,
         ),
@@ -92,14 +123,13 @@ export default function OrganizationDashboardPage() {
       const parsed = membership ? membershipRoleSchema.safeParse(membership.role) : null;
       setRole(parsed?.success ? parsed.data : null);
 
+      if (osRes.status < 400) setOs(osRes.body.status ?? null);
       if (docsRes.status < 400) setDocuments(docsRes.body.documents ?? []);
       if (runsRes.status < 400) setRuns(runsRes.body.runs ?? []);
       if (reportsRes.status < 400) setReports(reportsRes.body.reports ?? []);
 
-      const partialFailure =
-        docsRes.status >= 400 || runsRes.status >= 400 || reportsRes.status >= 400;
-      if (partialFailure) {
-        setError("Some workspace panels could not be loaded. Available data is shown below.");
+      if (osRes.status >= 400) {
+        setError("Opero OS status could not be loaded. Available workspace data is shown below.");
       }
     } catch {
       setError("Unable to reach Opero. Check your connection and try again.");
@@ -120,101 +150,54 @@ export default function OrganizationDashboardPage() {
     [documents],
   );
 
-  const readyDocs = useMemo(
-    () =>
-      documents.filter(
-        (doc) =>
-          doc.scanStatus === "CLEAN" &&
-          ["READY", "REVIEW_REQUIRED"].includes(doc.processingStatus),
-      ),
-    [documents],
-  );
-
   const latestRun = runs[0] ?? null;
-  const latestScore =
-    latestRun?.score?.overallScore != null && latestRun.score.status !== "INELIGIBLE"
-      ? latestRun.score.overallScore
-      : null;
-  const scoreWithheld =
-    latestRun?.score?.status === "INELIGIBLE" ||
-    (latestRun?.status === "SUCCEEDED" && latestRun.score?.overallScore == null);
+  const publishedCount = reports.filter((r) => r.status === "PUBLISHED").length;
 
-  const publishedReports = reports.filter(
-    (report) => report.status === "PUBLISHED" || report.verifiedPublication,
-  );
-  const draftReports = reports.filter((report) => report.status === "DRAFT");
+  async function runPulse() {
+    setPulseBusy(true);
+    setError(null);
+    const { status, body } = await apiFetch<{ message?: string }>(
+      `/organizations/${orgId}/os/monitoring/pulse`,
+      { method: "POST", json: {} },
+    );
+    setPulseBusy(false);
+    if (status >= 400) {
+      setError(typeof body.message === "string" ? body.message : "Monitoring pulse failed");
+      return;
+    }
+    await load();
+  }
 
-  const actions = useMemo(() => {
-    const items: Array<{ title: string; detail: string; href: string; primary?: boolean }> = [];
-    if (canWrite && documents.length === 0) {
-      items.push({
-        title: "Upload a statement",
-        detail: "Add PDF, CSV or spreadsheet financials to begin extraction.",
-        href: `/organizations/${orgId}/documents`,
-        primary: true,
-      });
+  async function startOsCheckout(planCode: "OS_STARTER" | "OS_GROWTH") {
+    setSubscribeBusy(planCode);
+    setError(null);
+    const idempotencyKey =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `os-${Date.now()}`;
+    const { status, body } = await apiFetch<{
+      checkout?: { checkoutUrl?: string };
+      message?: string;
+    }>(`/organizations/${orgId}/billing/checkout/subscription`, {
+      method: "POST",
+      json: {
+        planCode,
+        purpose: "SUBSCRIPTION_START",
+        idempotencyKey,
+        redirectUrl: `${window.location.origin}/organizations/${orgId}/billing`,
+      },
+    });
+    setSubscribeBusy(null);
+    if (status >= 400) {
+      setError(typeof body.message === "string" ? body.message : "Unable to start OS checkout");
+      return;
     }
-    if (canWrite && reviewDocs.length > 0) {
-      items.push({
-        title: "Review extracted figures",
-        detail: `${reviewDocs.length} document${reviewDocs.length === 1 ? "" : "s"} need attention.`,
-        href: `/organizations/${orgId}/documents/${reviewDocs[0]!.id}`,
-        primary: true,
-      });
+    if (body.checkout?.checkoutUrl) {
+      window.location.assign(body.checkout.checkoutUrl);
+      return;
     }
-    if (canWrite && readyDocs.length > 0 && runs.length === 0) {
-      items.push({
-        title: "Run diagnostics",
-        detail: "Reviewed statements are available for analysis.",
-        href: `/organizations/${orgId}/diagnostics`,
-        primary: items.length === 0,
-      });
-    }
-    if (canReadXray && latestRun?.status === "SUCCEEDED") {
-      items.push({
-        title: "Open latest diagnostic",
-        detail: latestRun.periodLabel ?? `Run ${latestRun.id.slice(0, 8)}…`,
-        href: `/organizations/${orgId}/diagnostics/${latestRun.id}`,
-      });
-    }
-    if (canWrite && draftReports.length > 0) {
-      items.push({
-        title: "Continue draft report",
-        detail: draftReports[0]!.title,
-        href: `/organizations/${orgId}/reports/${draftReports[0]!.id}`,
-      });
-    }
-    if (canReadXray && publishedReports.length > 0) {
-      items.push({
-        title: "View published reports",
-        detail: `${publishedReports.length} published`,
-        href: `/organizations/${orgId}/reports`,
-      });
-    }
-    if (canWrite && documents.length > 0) {
-      items.push({
-        title: "Upload additional statements",
-        detail: "Improve coverage for diagnostics and readiness.",
-        href: `/organizations/${orgId}/documents`,
-      });
-    }
-    return items.slice(0, 5);
-  }, [
-    canWrite,
-    canReadXray,
-    documents.length,
-    reviewDocs,
-    readyDocs.length,
-    runs.length,
-    latestRun,
-    draftReports,
-    publishedReports.length,
-    orgId,
-  ]);
-
-  const recentDocs = documents.slice(0, 5);
-  const recentReports = reports.slice(0, 4);
-  const isEmpty = documents.length === 0 && runs.length === 0 && reports.length === 0;
+    setError("Checkout URL missing from response");
+  }
 
   if (loading) {
     return (
@@ -232,242 +215,265 @@ export default function OrganizationDashboardPage() {
   }
 
   return (
-    <div className="space-y-8" data-testid="organization-dashboard">
+    <div className="space-y-8" data-testid="os-command-center">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="brand-kicker">Workspace overview</p>
-          <h1 className="mt-2 text-3xl text-navy sm:text-4xl">{org?.name ?? "Organization"}</h1>
+          <p className="brand-kicker">Opero OS</p>
+          <h1 className="mt-2 text-3xl text-navy sm:text-4xl">Command Center</h1>
           <p className="mt-2 text-sm text-text-secondary">
-            {org?.slug ? `${org.slug} · ` : ""}
-            Financial intelligence command centre
+            {org?.name ?? "Organization"}
+            {org?.slug ? ` · ${org.slug}` : ""}
             {role ? ` · ${role}` : ""}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           {canWrite ? (
             <Link href={`/organizations/${orgId}/documents`} className={buttonClassName()}>
-              Upload statement
+              Open X-Ray
             </Link>
           ) : null}
           <Link
-            href={`/organizations/${orgId}/diagnostics`}
+            href={`/organizations/${orgId}/billing`}
             className={buttonClassName({ variant: "secondary" })}
           >
-            Diagnostics
+            Billing
           </Link>
         </div>
       </header>
 
       {error ? (
-        <Alert tone="warning" title="Partial data">
+        <Alert tone="warning" title="Command Center notice">
           {error}
         </Alert>
       ) : null}
 
-      {isEmpty ? (
-        <div data-testid="dashboard-empty">
-          <EmptyState
-            title="No financial activity yet"
-            description="Upload a statement to begin extraction, review and diagnostics. Opero never invents scores before reviewed data is available."
-            action={
-              canWrite ? (
-                <Link href={`/organizations/${orgId}/documents`} className={buttonClassName()}>
-                  Upload your first document
-                </Link>
-              ) : (
-                <p className="text-sm text-text-secondary">Ask an Analyst or Owner to upload files.</p>
-              )
-            }
-          />
-        </div>
+      {!os?.hasActiveOs ? (
+        <section
+          className="rounded-2xl border border-gold/40 bg-navy px-5 py-6 text-text-inverse"
+          data-testid="os-subscribe-cta"
+        >
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-gold">
+            Subscription required
+          </p>
+          <h2 className="mt-2 font-display text-2xl">Activate Opero OS for this workspace</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/70">
+            Opero OS is the long-term operating subscription: seats, monitoring pulse, and org-wide
+            X-Ray reporting. X-Ray Pro remains available as a one-time report unlock.
+          </p>
+          {canManageBilling ? (
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Button
+                type="button"
+                loading={subscribeBusy === "OS_STARTER"}
+                disabled={Boolean(subscribeBusy)}
+                onClick={() => void startOsCheckout("OS_STARTER")}
+              >
+                Subscribe Starter
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={subscribeBusy === "OS_GROWTH"}
+                disabled={Boolean(subscribeBusy)}
+                onClick={() => void startOsCheckout("OS_GROWTH")}
+              >
+                Subscribe Growth
+              </Button>
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-white/65">Ask an Owner or Admin to subscribe.</p>
+          )}
+        </section>
       ) : null}
 
-      <section aria-labelledby="intel-heading">
-        <h2 id="intel-heading" className="text-lg font-semibold text-navy">
-          Financial intelligence
+      <section aria-labelledby="os-status-heading">
+        <h2 id="os-status-heading" className="text-lg font-semibold text-navy">
+          Operating status
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className="!p-4">
+          <Card className="!p-4" data-testid="os-plan-card">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
-              Latest diagnostic
+              Plan
             </p>
-            {latestRun ? (
+            {os?.subscription ? (
               <>
-                <p className="mt-2 font-medium text-navy">{latestRun.periodLabel ?? "Diagnostic run"}</p>
-                <div className="mt-2">
-                  <Badge tone={statusTone(latestRun.status)}>{latestRun.status}</Badge>
+                <p className="mt-2 font-medium text-navy">{os.subscription.planName}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Badge tone="emerald">{os.subscription.planCode}</Badge>
+                  <Badge tone="info">{os.subscription.status}</Badge>
                 </div>
+                <p className="mt-2 text-xs text-text-secondary">
+                  {os.subscription.currentPeriodEnd
+                    ? `Period ends ${new Date(os.subscription.currentPeriodEnd).toLocaleDateString()}`
+                    : "Period end not recorded"}
+                  {os.subscription.cancelAtPeriodEnd ? " · cancel scheduled" : ""}
+                </p>
               </>
             ) : (
-              <p className="mt-2 text-sm text-text-secondary">No runs yet</p>
+              <p className="mt-2 text-sm text-text-secondary">No active Opero OS subscription.</p>
             )}
           </Card>
 
-          <Card className="!p-4">
+          <Card className="!p-4" data-testid="os-seats-card">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
-              Business Health Score
+              Seats
             </p>
-            {latestScore != null ? (
-              <p className="mt-2 font-data text-3xl font-semibold text-navy">{latestScore}</p>
-            ) : (
-              <p className="mt-2 text-sm text-text-secondary">
-                {scoreWithheld
-                  ? "Withheld — data quality or eligibility insufficient"
-                  : "Unavailable until a successful eligible run"}
-              </p>
-            )}
-          </Card>
-
-          <Card className="!p-4">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
-              Statement coverage
+            <p className="mt-2 font-display text-3xl text-navy">
+              {os?.seats.used ?? 0}
+              <span className="text-lg text-text-secondary">
+                /{os?.seats.limit ?? "—"}
+              </span>
             </p>
-            <p className="mt-2 font-data text-3xl font-semibold text-navy">{documents.length}</p>
             <p className="mt-1 text-xs text-text-secondary">
-              {readyDocs.length} ready for analysis · {reviewDocs.length} need review
+              {os?.seats.members ?? 0} members · {os?.seats.pendingInvites ?? 0} pending invites
             </p>
+            <Link
+              href={`/organizations/${orgId}/members`}
+              className="mt-3 inline-block text-sm text-pine no-underline"
+            >
+              Manage members
+            </Link>
           </Card>
 
-          <Card className="!p-4">
+          <Card className="!p-4" data-testid="os-monitoring-card">
             <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
-              Report readiness
+              Monitoring pulse
             </p>
-            <p className="mt-2 font-data text-3xl font-semibold text-navy">{publishedReports.length}</p>
-            <p className="mt-1 text-xs text-text-secondary">
-              published · {draftReports.length} draft
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section aria-labelledby="actions-heading" className="grid gap-6 lg:grid-cols-[1.1fr_0.9fr]">
-        <div>
-          <h2 id="actions-heading" className="text-lg font-semibold text-navy">
-            Action centre
-          </h2>
-          <ul className="mt-4 space-y-3">
-            {actions.length === 0 ? (
-              <li>
-                <EmptyState
-                  title="No actions required"
-                  description="Workspace is up to date with the data currently available."
-                />
-              </li>
+            {os?.monitoring.latest ? (
+              <>
+                <div className="mt-2">
+                  <Badge tone={pulseTone(os.monitoring.latest.tone)}>
+                    {os.monitoring.latest.tone}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-sm text-navy">{os.monitoring.latest.headline}</p>
+                <p className="mt-1 text-xs text-text-secondary">
+                  {os.monitoring.pulsesUsedToday}/{os.monitoring.dailyLimit ?? "—"} pulses today
+                </p>
+              </>
             ) : (
-              actions.map((action) => (
-                <li key={action.title}>
-                  <Link
-                    href={action.href}
-                    className="block rounded-2xl border border-border bg-surface p-4 no-underline shadow-sm transition-colors hover:border-emerald/40"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="font-semibold text-navy">{action.title}</p>
-                      {action.primary ? <Badge tone="emerald">Next</Badge> : null}
-                    </div>
-                    <p className="mt-1 text-sm text-text-secondary">{action.detail}</p>
-                  </Link>
-                </li>
-              ))
+              <p className="mt-2 text-sm text-text-secondary">No pulse recorded yet.</p>
             )}
-          </ul>
-        </div>
-
-        <div>
-          <h2 className="text-lg font-semibold text-navy">Product areas</h2>
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {[
-              ["Documents", "documents"],
-              ["Diagnostics", "diagnostics"],
-              ["Readiness", "readiness"],
-              ["Reconciliations", "reconciliations"],
-              ["AI interpretation", "ai"],
-              ["Reports", "reports"],
-              ["Billing", "billing"],
-              ["Members", "members"],
-              ["Settings", "settings"],
-            ].map(([label, path]) => (
-              <Link
-                key={path}
-                href={`/organizations/${orgId}/${path}`}
-                className="rounded-xl border border-border bg-surface px-3 py-3 text-sm font-medium text-navy no-underline hover:border-emerald/40 hover:text-emerald"
+            {canUpdateOrg && os?.hasActiveOs ? (
+              <Button
+                type="button"
+                className="mt-3"
+                variant="secondary"
+                loading={pulseBusy}
+                disabled={pulseBusy || (os.monitoring.remainingToday ?? 0) <= 0}
+                onClick={() => void runPulse()}
               >
-                {label}
-              </Link>
-            ))}
-          </div>
+                Run pulse
+              </Button>
+            ) : null}
+          </Card>
+
+          <Card className="!p-4" data-testid="os-xray-access-card">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
+              X-Ray access
+            </p>
+            <ul className="mt-3 space-y-1.5 text-sm text-text-secondary">
+              <li>Generate PDF: {os?.xray.canGenerateReport ? "yes" : "no"}</li>
+              <li>Full report: {os?.xray.canAccessFullReport ? "yes" : "no"}</li>
+              <li>Download PDF: {os?.xray.canDownloadPdf ? "yes" : "no"}</li>
+            </ul>
+          </Card>
         </div>
       </section>
 
-      <section aria-labelledby="activity-heading" className="grid gap-6 lg:grid-cols-2">
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <h2 id="activity-heading" className="text-lg font-semibold text-navy">
-              Recent documents
+      <section aria-labelledby="xray-module-heading">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 id="xray-module-heading" className="text-lg font-semibold text-navy">
+              X-Ray module
             </h2>
-            <Link
-              href={`/organizations/${orgId}/documents`}
-              className="text-sm font-medium text-emerald no-underline hover:underline"
-            >
-              View all
-            </Link>
+            <p className="mt-1 text-sm text-text-secondary">
+              Diagnostics and reports live inside Opero OS.
+            </p>
           </div>
-          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface">
-            {recentDocs.length === 0 ? (
-              <li className="px-4 py-6 text-sm text-text-secondary">No documents uploaded yet.</li>
-            ) : (
-              recentDocs.map((doc) => (
-                <li key={doc.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/organizations/${orgId}/documents/${doc.id}`}
-                      className="truncate font-medium text-navy no-underline hover:text-emerald"
-                    >
-                      {doc.originalFilename}
-                    </Link>
-                    <p className="text-xs text-text-secondary">
-                      {doc.format} · {new Date(doc.uploadedAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <Badge tone={statusTone(doc.processingStatus)}>{doc.processingStatus}</Badge>
-                </li>
-              ))
-            )}
-          </ul>
+          <Link
+            href={`/organizations/${orgId}/documents`}
+            className="text-sm text-pine no-underline"
+          >
+            Open documents
+          </Link>
         </div>
 
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold text-navy">Recent reports</h2>
-            <Link
-              href={`/organizations/${orgId}/reports`}
-              className="text-sm font-medium text-emerald no-underline hover:underline"
-            >
-              View all
-            </Link>
+        {documents.length === 0 && runs.length === 0 && reports.length === 0 ? (
+          <div className="mt-4" data-testid="dashboard-empty">
+            <EmptyState
+              title="No X-Ray activity yet"
+              description="Upload a statement to begin extraction, review and diagnostics."
+              action={
+                canWrite ? (
+                  <Link href={`/organizations/${orgId}/documents`} className={buttonClassName()}>
+                    Upload your first document
+                  </Link>
+                ) : undefined
+              }
+            />
           </div>
-          <ul className="mt-4 divide-y divide-border rounded-2xl border border-border bg-surface">
-            {recentReports.length === 0 ? (
-              <li className="px-4 py-6 text-sm text-text-secondary">No reports yet.</li>
-            ) : (
-              recentReports.map((report) => (
-                <li key={report.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/organizations/${orgId}/reports/${report.id}`}
-                      className="truncate font-medium text-navy no-underline hover:text-emerald"
-                    >
-                      {report.title}
-                    </Link>
-                    <p className="text-xs text-text-secondary">
-                      {new Date(report.createdAt).toLocaleString()}
-                    </p>
-                  </div>
-                  <Badge tone={statusTone(report.status)}>{report.status}</Badge>
-                </li>
-              ))
-            )}
-          </ul>
-        </div>
+        ) : (
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Card className="!p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
+                Needs review
+              </p>
+              <p className="mt-2 font-display text-3xl text-navy">{reviewDocs.length}</p>
+              {reviewDocs[0] ? (
+                <Link
+                  href={`/organizations/${orgId}/documents/${reviewDocs[0].id}`}
+                  className="mt-2 inline-block text-sm text-pine no-underline"
+                >
+                  Open first document
+                </Link>
+              ) : null}
+            </Card>
+            <Card className="!p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
+                Latest diagnostic
+              </p>
+              {latestRun ? (
+                <>
+                  <p className="mt-2 font-medium text-navy">
+                    {latestRun.periodLabel ?? latestRun.status}
+                  </p>
+                  <Link
+                    href={`/organizations/${orgId}/diagnostics/${latestRun.id}`}
+                    className="mt-2 inline-block text-sm text-pine no-underline"
+                  >
+                    View run
+                  </Link>
+                </>
+              ) : (
+                <p className="mt-2 text-sm text-text-secondary">None yet</p>
+              )}
+            </Card>
+            <Card className="!p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
+                Health score
+              </p>
+              <p className="mt-2 font-display text-3xl text-navy">
+                {latestRun?.score?.overallScore ?? "—"}
+              </p>
+              <p className="mt-1 text-xs text-text-secondary">
+                {latestRun?.score?.status ?? "No score"}
+              </p>
+            </Card>
+            <Card className="!p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-text-secondary">
+                Published reports
+              </p>
+              <p className="mt-2 font-display text-3xl text-navy">{publishedCount}</p>
+              <Link
+                href={`/organizations/${orgId}/reports`}
+                className="mt-2 inline-block text-sm text-pine no-underline"
+              >
+                View reports
+              </Link>
+            </Card>
+          </div>
+        )}
       </section>
     </div>
   );

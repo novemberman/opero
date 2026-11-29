@@ -6,6 +6,7 @@ import type { PrismaClient } from "@opero/database";
  * so suites that wipe those tables must call this first.
  */
 export async function deletePhase6Data(prisma: PrismaClient): Promise<void> {
+  await prisma.osMonitoringPulse.deleteMany();
   await prisma.paymentEvent.deleteMany();
   await prisma.paymentDisputeAction.deleteMany();
   await prisma.entitlementGrant.deleteMany();

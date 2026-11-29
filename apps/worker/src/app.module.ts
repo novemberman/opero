@@ -9,6 +9,7 @@ import { DocumentsModule } from "./documents/documents.module";
 import { EmailWorkerModule } from "./email/email.module";
 import { ExampleModule } from "./example/example.module";
 import { OpsModule } from "./ops/ops.module";
+import { OsWorkerModule } from "./os/os.module";
 import { ReportsModule } from "./reports/reports.module";
 
 @Module({
@@ -66,6 +67,7 @@ import { ReportsModule } from "./reports/reports.module";
     }),
     ExampleModule,
     OpsModule,
+    OsWorkerModule,
     DocumentsModule,
     EmailWorkerModule,
     DiagnosticsModule,

@@ -12,6 +12,7 @@ import { AuditService } from "../audit/audit.service";
 import { EmailPort } from "../auth/email/email.port";
 import type { ApiEnv } from "../config/env";
 import { PRISMA_CLIENT } from "../database/database.constants";
+import { OsService } from "../os/os.service";
 import { hashPassword } from "../security/passwords";
 import { generateOpaqueToken, hashToken } from "../security/tokens";
 import type { AuthenticatedUser } from "../types/express";
@@ -41,6 +42,7 @@ export class OrganizationsService {
     private readonly audit: AuditService,
     private readonly email: EmailPort,
     private readonly config: ConfigService<ApiEnv, true>,
+    private readonly os: OsService,
   ) {}
 
   private inviteTtlMs(): number {
@@ -172,6 +174,8 @@ export class OrganizationsService {
     if (existingMember) {
       throw new ConflictException("User is already a member");
     }
+
+    await this.os.assertCanInvite(input.organizationId);
 
     const rawToken = generateOpaqueToken();
     const invitation = await this.prisma.organizationInvitation.create({
@@ -319,6 +323,8 @@ export class OrganizationsService {
         },
       });
       if (!existing) {
+        // Seat check outside tx uses current membership count; race closed by unique membership.
+        await this.os.assertCanAcceptInvite(invitation.organizationId);
         await tx.membership.create({
           data: {
             organizationId: invitation.organizationId,

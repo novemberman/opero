@@ -246,7 +246,8 @@ export default function HomePage() {
                 Transparent NGN launch plans
               </h2>
               <p className="mt-3 text-sm leading-relaxed text-text-secondary sm:text-base">
-                Live catalog for Opero X-Ray and Opero OS. Enterprise quotations on request.
+                Opero OS is the primary subscription for teams. X-Ray is included as the diagnostics
+                module; X-Ray Pro remains a one-time report unlock. Enterprise quotations on request.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Badge, EmptyState, Skeleton } from "../../../../components/ui";
+import { Alert, Badge, Button, EmptyState, Skeleton } from "../../../../components/ui";
 import { apiFetch } from "../../../../lib/api";
 
 type EntitlementRow = {
@@ -69,9 +69,41 @@ function BillingInner() {
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [canRetry, setCanRetry] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [subscribeBusy, setSubscribeBusy] = useState<"OS_STARTER" | "OS_GROWTH" | null>(null);
   const pollCount = useRef(0);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verifyAgainRef = useRef<(manual: boolean) => Promise<void>>(async () => {});
+
+  async function startOsCheckout(planCode: "OS_STARTER" | "OS_GROWTH") {
+    setSubscribeBusy(planCode);
+    setError(null);
+    const idempotencyKey =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `os-bill-${Date.now()}`;
+    const { status, body } = await apiFetch<{
+      checkout?: { checkoutUrl?: string };
+      message?: string;
+    }>(`/organizations/${orgId}/billing/checkout/subscription`, {
+      method: "POST",
+      json: {
+        planCode,
+        purpose: "SUBSCRIPTION_START",
+        idempotencyKey,
+        redirectUrl: `${window.location.origin}/organizations/${orgId}/billing`,
+      },
+    });
+    setSubscribeBusy(null);
+    if (status >= 400) {
+      setError(typeof body.message === "string" ? body.message : "Unable to start OS checkout");
+      return;
+    }
+    if (body.checkout?.checkoutUrl) {
+      window.location.assign(body.checkout.checkoutUrl);
+      return;
+    }
+    setError("Checkout URL missing from response");
+  }
 
   const reloadBilling = useCallback(async () => {
     setLoading(true);
@@ -202,8 +234,9 @@ function BillingInner() {
     <div className="mx-auto max-w-4xl px-5 py-12 sm:px-8">
       <h1 className="font-[family-name:var(--font-display)] text-4xl text-ink">Billing</h1>
       <p className="mt-2 text-muted">
-        Purchases, subscriptions, and entitlements for this organization. Redirect return is not
-        payment confirmation — the API verifies with Korapay (or the mock provider) first.
+        Opero OS is the primary workspace subscription (seats, monitoring, org-wide X-Ray reports).
+        X-Ray Pro remains a one-time report unlock. Redirect return is not payment confirmation —
+        the API verifies with Korapay (or the mock provider) first.
       </p>
 
       {verifyNote ? (
@@ -326,15 +359,35 @@ function BillingInner() {
           </section>
 
           <section className="mt-10" data-testid="billing-subscriptions">
-            <h2 className="text-xl text-ink">Subscriptions</h2>
+            <h2 className="text-xl text-ink">Opero OS subscriptions</h2>
             <p className="mt-2 text-sm text-muted">
-              Renewals are explicitly authorized checkouts. Opero does not auto-charge on a schedule.
+              Starter and Growth unlock seats, monitoring pulse, and org-wide report generation.
+              Renewals are explicitly authorized checkouts — Opero does not auto-charge.
             </p>
+            <div className="mt-4 flex flex-wrap gap-3" data-testid="billing-os-subscribe">
+              <Button
+                type="button"
+                loading={subscribeBusy === "OS_STARTER"}
+                disabled={Boolean(subscribeBusy)}
+                onClick={() => void startOsCheckout("OS_STARTER")}
+              >
+                Subscribe OS Starter
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                loading={subscribeBusy === "OS_GROWTH"}
+                disabled={Boolean(subscribeBusy)}
+                onClick={() => void startOsCheckout("OS_GROWTH")}
+              >
+                Subscribe OS Growth
+              </Button>
+            </div>
             {subscriptions.length === 0 ? (
               <div className="mt-4">
                 <EmptyState
-                  title="No subscriptions"
-                  description="Opero OS plans grant organization-wide report generation and download while active."
+                  title="No Opero OS subscription yet"
+                  description="Subscribe above to activate the Command Center seats and monitoring for this organization."
                 />
               </div>
             ) : (

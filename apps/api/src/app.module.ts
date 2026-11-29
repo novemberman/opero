@@ -19,6 +19,7 @@ import { DocumentsModule } from "./documents/documents.module";
 import { EmailModule } from "./email/email.module";
 import { HealthModule } from "./health/health.module";
 import { OrganizationsModule } from "./organizations/organizations.module";
+import { OsModule } from "./os/os.module";
 import { PilotModule } from "./pilot/pilot.module";
 import { ReadinessModule } from "./readiness/readiness.module";
 import { ReconciliationModule } from "./reconciliation/reconciliation.module";
@@ -123,6 +124,7 @@ import { StorageModule } from "./storage/storage.module";
     AuthorizationModule,
     AuthModule,
     OrganizationsModule,
+    OsModule,
     PilotModule,
     DocumentsModule,
     EmailModule,
