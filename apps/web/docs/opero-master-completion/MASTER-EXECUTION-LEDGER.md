@@ -39,10 +39,657 @@ Pilot doc `cc04b221-…`: **READY** / **SUCCEEDED** after OWNER status read; 19 
 | M15-D1 | Resend email foundation | LOCAL **PARTIAL** | Package+queue+webhooks+migration; not deployed |
 | M15-D2 | Resend integration preflight | Mock **PASS** / live **BLOCKED** | `M15-D2-RESEND-INTEGRATION-PREFLIGHT.md` |
 | M15-D3 | Email security RC | LOCAL **PASS** / live **BLOCKED** | Attachments+ClamAV+purge; see D3 deliverable |
+| M15-D4 | Resend rehearsal preflight | **PARTIAL** | RC PASS; rehearsal deploy BLOCKED — see D4 |
+| M15-D4A | Rehearsal email release unblock | **BLOCKED** | Git auth + staging forbids `MAIL_DRIVER=dev` |
+| M15-D4B | Rehearsal email deployment | **PASS** | Mock email on korapay-rehearsal `7e30fba…` via `railway up` |
+| M15-D5 | Live Resend preflight | **PARTIAL** / activate **BLOCKED** | See `M15-D5-LIVE-RESEND-PREFLIGHT.md` |
+| M15-D5A | Rehearsal API recovery | **PASS** | Recovered API to CLI `7e30fba…` |
+| M15-D5B | Resend final readiness | **PARTIAL** | Worker restored; source disconnect deferred to D5C |
+| M15-D5C | Deployment source stabilization | **PASS / CLOSED** | Owner: GitHub auto-deploy OFF; CLI list caveat presentation-only |
+| M15-D5E | Resend live acceptance readiness | **BLOCKED** | Pack ready; secret install + live auth open |
+| M15-D5E-WH | Resend webhook activate + secret install | **PASS** | `a967d99a-…` enabled; API secret PRESENT; crypto verified; no live email |
+| M15-D5E-LIVE | Live Resend acceptance | **PASS** | 1 outbound delivered; 1 inbound OPERATIONS; mock restored |
+| M15-FINAL | Final operational readiness review | **NO-GO** pilot | See `M15-FINAL-OPERATIONAL-READINESS.md` (updated after R3C) |
+| M15-R3C | UptimeRobot notification retest | **PARTIAL** + 14-day owner exception | Personal contact Down+Up SUCCESS; ops mailbox not evidenced; exception through **2026-12-02** |
+| M15-PROD-EMAIL | Production email release preflight | **BLOCKED** | See `M15-PRODUCTION-EMAIL-RELEASE-PREFLIGHT.md` |
+| M15-P1 | Production email release blocker resolution | **PLAN GO** / exec **BLOCKED** | See `M15-P1-PRODUCTION-EMAIL-RELEASE-PLAN.md` |
+| M15-P2 | Controlled production email schema migration | **PASS** | m14b+D1+D3 applied; apps still `bab536e…` — `M15-P2-PRODUCTION-MIGRATION-ACCEPTANCE.md` |
+| M15-P3 | Production email deployment preflight | **GO** | RC `7e30fba…` ready; CLI deploy + env align required — `M15-P3-PRODUCTION-EMAIL-DEPLOYMENT-PREFLIGHT.md` |
+| M15-P3-DEP | Controlled production email deployment | **PASS** | API `fe1c2b8a…` / worker `821eeba1…` @ `7e30fba…`; queue paused; 0 sends — `M15-P3-PRODUCTION-EMAIL-DEPLOYMENT-ACCEPTANCE.md` |
+| M15-P4 | Production Resend webhook readiness | **GO** | No prod webhook yet; rehearsal `a967d99a…` unchanged; activation plan only — `M15-P4-PRODUCTION-RESEND-WEBHOOK-READINESS.md` |
+| M15-P4-PROV | Production Resend webhook provisioning | **PASS** | Webhook `21eed7cc…` enabled; API secret installed; queue paused; 0 sends — `M15-P4-PRODUCTION-WEBHOOK-PROVISIONING-ACCEPTANCE.md` |
+| M15-P5 | Production Resend live acceptance preflight | **GO** | Queue-paused single-send plan; identities ready; live still auth-gated — `M15-P5-PRODUCTION-RESEND-LIVE-ACCEPTANCE-PREFLIGHT.md` |
+| M15-P5-LIVE | Production Resend live acceptance | **PASS** | 1 outbound DELIVERED `01a1f02d-2abe-…`; 1 inbound OPERATIONS; queue re-paused — `M15-P5-PRODUCTION-RESEND-LIVE-ACCEPTANCE.md` |
+| M15-P6 | Korapay settlement/payout reconciliation | **PARTIAL** | Settlement **PASS** `KPY-SET-XKEPNILRN5UMX6NF`; bank payout **UNVERIFIED** — `M15-P6-KORAPAY-SETTLEMENT-RECONCILIATION.md` |
+| FINAL | Final product audit + release signoff | **ENG READY · COMMERCIAL OPEN PASS** | Signoff historical; commercial open 2026-11-28 — `OPERO-COMMERCIAL-OPEN-ACCEPTANCE-2026-11-28.md` |
+| COMMERCIAL-OPEN | Commercial open registration/checkout/uploads/email | **PASS · LIVE** | AI off; bank payout residual accepted — `OPERO-COMMERCIAL-OPEN-AUTHORIZATION.md` |
+| PILOT-INV | Named-cohort invitation authorization | **EXECUTED / PASS · ACTIVATION NO-GO** | Exactly 2 ANALYST invites delivered — `OPERO-NAMED-COHORT-INVITATION-AUTHORIZATION.md` · `OPERO-NAMED-COHORT-INVITATIONS-ACCEPTANCE.md` |
+| PILOT-ARM | Restricted pilot upload arm/restore | **SUPERSEDED BY COMMERCIAL OPEN** | Allowlist exited `PILOT_UPLOAD_ENABLED=false` — prior arm `OPERO-RESTRICTED-PILOT-TIME-BOXED-ARM-ACCEPTANCE-2026-11-28.md` |
+| PILOT-PACK | Final restricted pilot authorization consolidation | **COHORT AMENDED · REPLACEMENT INVITES PASS / ACTIVATION NO-GO** | Alexis out; Paul+Caleb+Kingsley invited — `OPERO-FINAL-PILOT-AUTHORIZATION-PACK.md` |
+| PILOT-SIGNOFF | Final restricted pilot owner sign-off record | **COHORT AMENDED · REPLACEMENT INVITES PASS / ACTIVATION NO-GO** | Window approved; invites 28 Nov; arm outstanding — `OPERO-FINAL-RESTRICTED-PILOT-OWNER-SIGN-OFF-RECORD.md` |
+| PILOT-COHORT-AMD | Cohort amendment Alexis→Caleb+Kingsley | **EXECUTED · INVITES PASS** | `OPERO-RESTRICTED-PILOT-COHORT-AMENDMENT-ALEXIS-OUT-CALEB-KINGSLEY.md` · `OPERO-NAMED-COHORT-INVITATIONS-REPLACEMENT-ACCEPTANCE-2026-11-28.md` |
+| PILOT-PERS | Final pilot personnel validation | **COMPLETE / ACTIVATION NO-GO** | Org PASS; Paul/Alexis absent; roles proposed unassigned; `emergency@`/`backup@` channels UNVERIFIED — `OPERO-FINAL-PILOT-PERSONNEL-VALIDATION.md` |
+| PILOT-AIR | Account / invitation / rollback readiness | **INVITES ISSUED PASS · BACKUP RAILWAY RECOVERY PASS · ACTIVATION NO-GO** | 2 ANALYST invites · revoke Railway by 30 Nov 09:00 WAT |
+| PILOT-IR-AUTH | Restricted pilot IR authorization record | **BACKUP RAILWAY RECOVERY PASS · ACTIVATION NO-GO** | Paul MEMBER/Can Edit on `opero`; rehearsal PASS — `OPERO-RESTRICTED-PILOT-INCIDENT-RESPONSE-AUTHORIZATION.md` · `OPERO-BACKUP-RAILWAY-ACCESS-AND-RECOVERY-ACCEPTANCE.md` |
+| DOMAIN-PRE | Primary domain connection preflight | **BLOCKED** | Customs attached; DNS/app-origin cutover incomplete — `OPERO-PRIMARY-DOMAIN-CONNECTION-PREFLIGHT.md` |
+| DOMAIN-GD | GoDaddy DNS + Railway custom domain preflight | **NO-GO** | Live NS=Cloudflare; GoDaddy apex incompatible with Railway CNAME — `OPERO-GODADDY-DNS-RAILWAY-CUSTOM-DOMAIN-PREFLIGHT.md` |
+| DOMAIN-CF | Cloudflare DNS / Railway domain cutover prep (Option A) | **DNS PLAN GO · APP CUTOVER NO-GO** | Targets `cnmdr709…` / `hm9glzf8…` — `OPERO-CLOUDFLARE-DNS-RAILWAY-DOMAIN-CUTOVER-PREP.md` |
+| DOMAIN-CF-EXEC | Cloudflare DNS-only execution | **FAIL / NOT EXECUTED** | No Cloudflare API credentials — `OPERO-CLOUDFLARE-DNS-ONLY-EXECUTION-ACCEPTANCE.md` |
+| DOMAIN-CF-POST | Post-Cloudflare DNS verification | **DNS PASS · APP CUTOVER NO-GO** | Owner-applied CNAMEs verified — `OPERO-CLOUDFLARE-DNS-POST-VERIFICATION.md` |
+| DOMAIN-APP | Branded-domain application cutover plan | **EXEC PLAN GO · EXECUTED** | Canonical `https://opero.africa` — `OPERO-BRANDED-DOMAIN-APPLICATION-CUTOVER-PLAN.md` |
+| DOMAIN-APP-EXEC | Branded-domain application cutover acceptance | **GO** | api/web env + redeploy; releases unchanged — `OPERO-BRANDED-DOMAIN-APPLICATION-CUTOVER-ACCEPTANCE.md` |
+| OS-CC | Opero OS Command Center | **PASS · LIVE** | seats + monitoring pulse + Command Center UI — `OPERO-OS-COMMAND-CENTER-ACCEPTANCE.md` |
+| GUIDE-V1 | Opero Guide V1 | **PASS · LIVE** | `NEXT_PUBLIC_GUIDE_V1=1` · runtime `guideV1:true` — `OPERO-GUIDE-V1-IMPLEMENTATION-ACCEPTANCE.md` |
+| OS-GUIDE-PROD | OS + Guide production deploy | **PASS** | release `b164ab4…` api/worker/web — `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md` |
+| PAUL-RW-REV | Paul Railway MEMBER revoke | **PREFLIGHT PASS · AWAITING AUTHORIZE** | deadline **2026-11-30 09:00 WAT** — `OPERO-PAUL-RAILWAY-REVOKE-PREFLIGHT.md` |
 
 ---
 
 ## Change log
+
+### 2026-11-29T07:40Z — Paul Railway revoke preflight (PASS · not revoked)
+
+**Evidence:** GraphQL `project.members` still lists Paul `f9c9afd4-…` **MEMBER** / `paulisikwei@gmail.com`.  
+**Mutation:** `projectMemberRemove` available.  
+**Deliverable:** `OPERO-PAUL-RAILWAY-REVOKE-PREFLIGHT.md`.  
+**Next:** owner `AUTHORIZE OPERO PAUL RAILWAY ACCESS REVOKE` before **2026-11-30 09:00 WAT**.
+
+### 2026-11-29T07:33Z — OS Command Center + Guide V1 production deploy (PASS)
+
+**Authorization:** owner OS deploy + `AUTHORIZE OPERO GUIDE V1 PRODUCTION ENABLE`.  
+**Release:** `b164ab4c8b457438e694be35f9d060acbf0de4f7`.  
+**Tips:** API `7bf4e17c-…` · worker `a8cd46c7-…` · web `1bea8075-…` SUCCESS.  
+**Migration:** `20261129070000_os_monitoring_pulse` applied (preDeploy; 19 migrations).  
+**Guide:** `NEXT_PUBLIC_GUIDE_V1=1`; public inject `guideV1:true`.  
+**Supporting:** `cc4ac85` runtime Guide inject; `b164ab4` commercial-open env gate.  
+**Deliverable:** `OPERO-OS-GUIDE-V1-PRODUCTION-DEPLOY-ACCEPTANCE.md`.
+
+### 2026-11-28T13:46Z — Commercial open (PASS)
+
+**Authorization:** Owner implement Commercial Open plan / `AUTHORIZE OPERO COMMERCIAL OPEN`.  
+**Code:** Production boot allows open uploads when `PILOT_MODE=false` (`env.ts` + tests).  
+**Deploy:** API `72ba6b0c-…` SUCCESS via `railway up`.  
+**Env:** `PILOT_MODE=false` · registration **true** · checkout emergency **false** · uploads emergency **false** · `PILOT_UPLOAD_ENABLED=false` · AI absent.  
+**Email:** `bull:email:meta.paused` cleared.  
+**Bank payout residual:** accepted (still UNVERIFIED).  
+**Deliverables:** `OPERO-COMMERCIAL-OPEN-AUTHORIZATION.md` · `OPERO-COMMERCIAL-OPEN-ACCEPTANCE-2026-11-28.md`.
+
+### 2026-11-28T13:12Z — Restricted pilot TIME-BOXED ARM (PASS · WINDOW OPEN)
+
+**Authorization:** Owner `Authorized` for time-boxed upload arm.  
+**Applied:** `PILOT_UPLOAD_ORG_ID=6693e901-…` · `PILOT_UPLOAD_EXPIRES_AT=2026-11-30T08:00:00.000Z` · `PILOT_UPLOAD_ENABLED=true` · `EMERGENCY_DISABLE_UPLOADS=false` (API+worker).  
+**Deploys:** API `415cbb17-…` · worker `c0aad0e0-…` SUCCESS; version still `7e30fba…`.  
+**Runtime:** `/ops/status` `pilotUpload.windowOpen=true` · checkout disabled · AI absent · `bull:email:meta.paused=1`.  
+**Cohort:** 4 members onboarded. **Deliverable:** `OPERO-RESTRICTED-PILOT-TIME-BOXED-ARM-ACCEPTANCE-2026-11-28.md`.
+
+### 2026-11-28T13:01Z — Paul invite accepted · cohort onboarding COMPLETE
+
+**Status:** Read-only confirm. No env/arm/deploy.  
+**User:** Paul · `paulisikwei@gmail.com` · `c5492afc-…` · verified.  
+**Membership:** `opero-live-pilot` **ANALYST** · cohort size **4** (OWNER + Kingsley + Caleb + Paul) ≤ 5.  
+**Invite:** `d4964c75-…` `consumed_at=2026-11-28T13:01:37.911Z` · audit `org.invite_accepted`.  
+**Onboarding:** Paul + Caleb + Kingsley **COMPLETE**. **Activation NO-GO** until time-boxed ARM.
+
+### 2026-11-28T11:46Z — Caleb invite accepted (PASS)
+
+**Status:** Read-only confirm. No env/arm/deploy.  
+**User:** caleb · `masarajnr@gmail.com` · `0acb50ad-…` · verified.  
+**Membership:** `opero-live-pilot` **ANALYST** · cohort size **3** (OWNER + Kingsley + Caleb).  
+**Invite:** `217ae979-…` `consumed_at=2026-11-28T11:46:51.941Z` · audit `org.invite_accepted`.  
+**Still pending:** Paul invite (expire ~`2026-11-29T11:36Z`). **Activation NO-GO.**
+
+### 2026-11-28T11:40Z — Kingsley invite accepted (PASS)
+
+**Status:** Read-only confirm. No env/arm/deploy.  
+**User:** Kingsley · `curriculum.hsch@gmail.com` · `5ac85346-…` · verified.  
+**Membership:** `opero-live-pilot` **ANALYST** · cohort size **2** (OWNER + Kingsley).  
+**Invite:** `d1f4ebe4-…` `consumed_at=2026-11-28T11:40:01.968Z` · audit `org.invite_accepted`.  
+**Still pending:** Paul + Caleb invites (expire ~`2026-11-29T11:36Z`). **Activation NO-GO.**
+
+### 2026-11-28T11:36Z — Restricted pilot cohort amendment + invite replacement (PASS)
+
+**Authorization:** Owner `Authorized` for cohort amendment invite replacement.  
+**Change:** Alexis removed (prior invite revoked); Paul re-invited; Caleb + Kingsley added as **ANALYST**.  
+**Issued:** `d4964c75-…` / `217ae979-…` / `d1f4ebe4-…` · expire ~`2026-11-29T11:36Z`.  
+**Delivery:** Resend EmailPort sync · all three **delivered** · accept host `opero.africa`.  
+**Held:** emergencies on · public reg off · pilot upload off · AI keys absent · BullMQ not resumed · no arm.  
+**Deliverables:** `OPERO-NAMED-COHORT-INVITATIONS-REPLACEMENT-ACCEPTANCE-2026-11-28.md` · amendment doc. **Activation NO-GO.**
+
+### 2026-11-28 — Restricted pilot cohort amendment (DOCS · then executed)
+
+**Status:** Owner decision recorded; invites executed same day under separate authorize.  
+**Change:** Remove Alexis; keep Paul; add Caleb + Kingsley as **ANALYST**.  
+**Projected cohort:** **4** ≤ 5.
+
+### 2026-11-19 — Branded-domain application cutover (EXECUTED · GO)
+
+**Authorization:** Owner authorize api/web only.  
+**Applied:** API `APP_ORIGIN` + dual-list `CORS_ORIGINS`; web `APP_ORIGIN`; `API_PROXY_TARGET` / webhooks / `COOKIE_DOMAIN` / worker / DNS unchanged.  
+**Deploy:** Redeploy required after `--skip-deploys`+restart failed to load env — api `3559816b…` · web `1eb95ed7…`; versions still `7e30fba…` / `31749a3…`.  
+**Accept:** CORS/CSRF/auth-negative/fallbacks/emergencies/`bull:email:meta.paused=1` **PASS**.  
+**Deliverable:** `OPERO-BRANDED-DOMAIN-APPLICATION-CUTOVER-ACCEPTANCE.md`. **Final cutover GO. STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Branded-domain application cutover plan (PREPARED)
+
+**Status:** Docs only. No env/deploy/DNS/webhook/invite/pilot mutations.  
+**Plan:** API(+web) `APP_ORIGIN`→`https://opero.africa`; CORS dual-list branded+Railway web; keep `API_PROXY_TARGET`+Resend/Korapay on Railway; `COOKIE_DOMAIN` unset; redeploy required.  
+**Verdict:** Cutover execution **GO** (authorize separately) · not executed.
+
+**Deliverable:** `OPERO-BRANDED-DOMAIN-APPLICATION-CUTOVER-PLAN.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Post-Cloudflare DNS verification (DNS PASS)
+
+**Authorization:** Read-only. Owner applied DNS manually.  
+**PASS:** Apex→`cnmdr709` (flattened A match); `api` CNAME→`hm9glzf8` PROPAGATED; Railway certs VALID; branded+fallback HTTPS 200; Resend MX/DKIM intact; emergencies held; `bull:email:meta.paused=1`.  
+**NO-GO:** App origin/CORS/CSRF still Railway hostnames.
+
+**Deliverable:** `OPERO-CLOUDFLARE-DNS-POST-VERIFICATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Cloudflare DNS-only execution (FAIL / NOT EXECUTED)
+
+**Authorization:** Execute prepared DNS-only CNAMEs.  
+**Blocker:** No Cloudflare token/session on host (`wrangler` unauthenticated). **Zero DNS mutations.**  
+**Before:** apex/`api` still CF A/AAAA; API Railway status **REQUIRES_UPDATE**; Resend MX/DKIM preserved; Railway defaults HTTPS **200**.  
+**Verdict:** DNS change **FAIL** · App cutover **NO-GO**.
+
+**Deliverable:** `OPERO-CLOUDFLARE-DNS-ONLY-EXECUTION-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Cloudflare DNS / Railway domain cutover prep (Option A)
+
+**Status:** Prep only. No Cloudflare/Railway/env/deploy/webhook/email/pilot mutations. NS stay Cloudflare. No www.  
+**Changes prepared:** Replace apex/`api` A/AAAA with CNAMEs to `cnmdr709.up.railway.app` / `hm9glzf8.up.railway.app` (DNS only); preserve Resend + verify TXT.  
+**Verdict:** DNS execution **GO (plan)** · Application cutover **NO-GO** until DNS PASS.
+
+**Deliverable:** `OPERO-CLOUDFLARE-DNS-RAILWAY-DOMAIN-CUTOVER-PREP.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — GoDaddy DNS + Railway custom domain preflight (NO-GO)
+
+**Status:** Read-only. No GoDaddy/Railway/env/deploy/webhook/pilot changes.  
+**Mismatch:** Owner DNS=GoDaddy; public NS=`frida/simon.ns.cloudflare.com`.  
+**Apex:** GoDaddy **cannot** CNAME-flatten; Railway requires `@` → `cnmdr709.up.railway.app`. Options: Cloudflare DNS (A) or www+301 on GoDaddy (B).  
+**API:** `api` → `hm9glzf8.up.railway.app` **REQUIRES_UPDATE**. Resend MX/DKIM **preserve**.  
+**Verdict:** Domain connection **NO-GO**.
+
+**Deliverable:** `OPERO-GODADDY-DNS-RAILWAY-CUSTOM-DOMAIN-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Primary domain connection preflight (BLOCKED)
+
+**Status:** Read-only. No DNS/Railway domain/env/deploy/email/pilot changes. Emergencies held.  
+**Railway:** `opero.africa` + `api.opero.africa` already custom ACTIVE; worker none; `*.up.railway.app` retained.  
+**DNS:** Cloudflare NS; apex/api are CF A/AAAA; Railway requires CNAMEs `cnmdr709…` / `hm9glzf8…`; API **REQUIRES_UPDATE**; Resend MX/DKIM/SPF **preserve**.  
+**App:** `APP_ORIGIN`/CORS/CSRF/proxy still Railway hostnames.  
+**Verdict:** Domain readiness **BLOCKED**. Owner auth needed for DNS alignment then origin cutover.
+
+**Deliverable:** `OPERO-PRIMARY-DOMAIN-CONNECTION-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T15:25Z — Resolve pending pilot onboarding (ACTIVE · NO-GO)
+
+**Authorization:** RESOLVE PENDING PILOT ONBOARDING (read-only).  
+**Invites:** Paul + Alexis **ACTIVE** (expire `2026-11-20T14:55Z`); not accepted/revoked.  
+**Accounts:** absent · no `org.invite_accepted` · accept route operational (UI 200 / API 400 on bad token).  
+**Cause:** redemption not completed (not expiry/outage). Replacement **not required yet**; phrase prepared only.  
+**Safeguards/IR:** held. **Activation:** **NO-GO**.
+
+**Deliverable:** `OPERO-RESOLVE-PENDING-PILOT-ONBOARDING.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T15:22Z — Final pilot onboarding acceptance (PENDING / BLOCKED)
+
+**Authorization:** FINAL PILOT ONBOARDING ACCEPTANCE (read-only).  
+**Paul / Alexis:** invites unconsumed · users absent · ANALYST memberships absent → onboarding **PENDING**.  
+**OWNER** preserved · cohort **1≤5** · no unauthorized members.  
+**Safety / IR:** emergencies held · email paused · health/ready PASS · IR PASS held.  
+**Activation readiness:** **BLOCKED**.
+
+**Deliverable:** `OPERO-FINAL-PILOT-ONBOARDING-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T15:20Z — Pilot onboarding verification + final preflight (NO-GO)
+
+**Authorization:** PILOT ONBOARDING VERIFICATION AND FINAL PREFLIGHT (read-only).  
+**Onboarding:** Paul **PENDING** · Alexis **PENDING** (invites unconsumed; users/memberships absent; OWNER preserved; cohort 1≤5).  
+**Residual:** Invite expiry `2026-11-20T14:55Z` is **before** window start `2026-11-23T08:00Z`.  
+**Production:** health/ready PASS; services Online; emergencies held; email paused; AI keys absent; `PILOT_UPLOAD_EXPIRES_AT` stale/unarmed (**not mutated**).  
+**IR:** held PASS. **Activation:** **NO-GO** (onboarding + ARM outstanding).
+
+**Deliverable:** `OPERO-FINAL-RESTRICTED-PILOT-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T14:55Z — Restricted pilot named-cohort invitations (PASS)
+
+**Authorization:** `OPERO — AUTHORIZE RESTRICTED PILOT NAMED-COHORT INVITATIONS`.  
+**Org:** `6693e901-…` / `opero-live-pilot`. OWNER `pilot@opero.coworkxspace.com` preserved.  
+**Issued:** Paul `9854a3df-…` ANALYST; Alexis `2cdc7c9c-…` ANALYST.  
+**Delivery:** Resend EmailPort (sync) · `01a1f44e-4e5d-…` / `01a1f44e-505c-…` · both **delivered** · accept links on `https://opero.africa`.  
+**Held:** BullMQ email `paused=1`; emergencies/upload/checkout/AI/registration unchanged; no arm; no deploy.  
+**Verdict:** Named-cohort invitations **PASS** · Pilot activation **NO-GO**.
+
+**Deliverable:** `OPERO-NAMED-COHORT-INVITATIONS-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T14:39Z — Final backup Railway access and recovery acceptance
+
+**Authorization:** FINAL BACKUP RAILWAY ACCESS AND RECOVERY ACCEPTANCE.  
+**Verified:** Paul `MEMBER`/Can Edit on project `opero` only (GraphQL + owner screenshot); not workspace member; not on other projects.  
+**Rehearsal:** `korapay-rehearsal` restore order with `--skip-deploys` **PASS**; production unchanged.  
+**Revocation:** `projectMemberRemove` available; operator Chijioke; deadline **2026-11-30 09:00 WAT** (not revoked now).  
+**App role:** ANALYST preserved. Emergencies held.  
+**Verdicts:** Project access **PASS** · Scope **PASS** · Rehearsal **PASS** · Revocation readiness **PASS** · IR recovery **PASS** · Pilot activation **NO-GO**.
+
+**Deliverable:** `OPERO-BACKUP-RAILWAY-ACCESS-AND-RECOVERY-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T14:20Z — Final backup acknowledgement verification (PASS)
+
+**Authorization:** Final backup acknowledgement verification (read-only). No additional emails; no grants; no prod mutations.  
+**Inbound:** Resend receiving `fa85787b-ebe7-4ad2-a35b-504ffe428fce` · from `paulisikwei@gmail.com` · SPF/DKIM/DMARC **pass** · `Date` `2026-11-19T14:16:52.000Z`.  
+**Match:** `Re:` subject + `In-Reply-To` to outbound `01a1f425-…` thread · correlation in subject/quote (not new prose) · availability statement in new reply.  
+**Verdict:** Reachability **PASS** · contact suitable for escalation messaging · IR still **BLOCKED** (grant/rehearsal/independent Railway evidence outstanding) · Pilot **NO-GO**.
+
+**Deliverable:** `OPERO-BACKUP-CONTACT-REACHABILITY-TEST-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19T14:10Z — Backup contact reachability probe (authorized · sent)
+
+**Authorization:** `AUTHORIZE OPERO BACKUP CONTACT REACHABILITY TEST`  
+**Status:** One provider-direct Resend message to `paulisikwei@gmail.com`. **BullMQ email queue not resumed.** No invites, Railway grants, deploys, uploads, payments/AI, or pilot activation.  
+**Evidence:** correlation `opero-backup-ack-20261119T1410Z` · provider id `01a1f425-09b7-7271-af61-ee17a4e80d00` · `last_event=delivered`.  
+**Later:** ack verified **PASS** at 14:20Z (see entry above).  
+**Verdict (at send):** ack then pending.  
+
+**Deliverable:** `OPERO-BACKUP-CONTACT-REACHABILITY-TEST-ACCEPTANCE.md` + IR §I.8/§K.8.
+
+### 2026-11-19T14:05Z — Backup MFA / Railway-account owner confirmation (docs only)
+
+**Status:** Docs-only amendment. No access grants, emails/probes, deployments, production mutations, or pilot activation.  
+**Recorded (owner confirmation only):** Paul Isikwei / `paulisikwei@gmail.com` — Railway account **CREATED**; MFA **ENABLED**; backup acceptance **OWNER-CONFIRMED** (held).  
+**Classification:** Owner confirmation is **not** independently verified Railway evidence.  
+**Preserved:** Opero app role **ANALYST**; proposed Railway permission **Project Editor, `opero` only** (**NOT GRANTED**); production emergency controls; approved pilot window 23–30 Nov.  
+**Outstanding:** independent reachability verification; independent Railway account/MFA evidence; explicit privileged-access grant authorization; recovery rehearsal; access revocation verification.  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Docs updated:** IR auth · final pack · invite/rollback readiness. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Temporary Railway backup recovery access auth (PREPARED)
+
+**Status:** Privileged-access pack **PREPARED — NOT APPROVED FOR EXECUTION**. No grant, probes, or prod changes.  
+**Scope:** Paul Isikwei / `paulisikwei@gmail.com` · project `opero` · **Project Editor** · window through `2026-11-30T08:00:00.000Z` · excess privilege documented · manual revoke required.  
+**Phrase:** `AUTHORIZE OPERO BACKUP RAILWAY RECOVERY ACCESS` — **not issued**.  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Deliverable:** IR auth §K. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Final backup recovery readiness prep (no grants)
+
+**Status:** Docs only. No Railway invite/grant, probes, prod restore, or role changes.  
+**Min recovery permission:** Railway **project Editor on `opero` only** (Viewer/Deployer insufficient; workspace Member/Admin excessive).  
+**Prepared:** owner grant phrase · Paul acceptance statement · reachability probe auth · non-prod rehearsal auth · PASS evidence bar.  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Deliverable:** `OPERO-RESTRICTED-PILOT-INCIDENT-RESPONSE-AUTHORIZATION.md` §I. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Backup nomination (Paul) + revised window owner approval
+
+**Status:** No mutations. No probes. No Railway grants.  
+**Backup:** **Paul Isikwei** / `paulisikwei@gmail.com` **NOMINATED** — independence **VERIFIED**; acceptance **PENDING**; receiving **UNVERIFIED**; Railway recovery **BLOCKED** (ANALYST ≠ infra).  
+**Window:** 23–30 Nov **OWNER APPROVED** (not armed); `PILOT_UPLOAD_EXPIRES_AT=2026-11-30T08:00:00.000Z` future-only.  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Docs updated:** IR auth + pack + sign-off + readiness. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — IR identity correction + revised window proposal
+
+**Status:** No mutations. No production env changes.  
+**Primary:** Exact name **Chijioke Odenigbo** · `mailbiggerdee@gmail.com` · responsibility **ACCEPTED** · Railway **VERIFIED** · rollback **NOT PERFORMED**.  
+**Backup correction:** Mark Dee **confirmed same individual** as Chijioke Odenigbo → prior Mark Dee / `mailbiggerdee@yahoo.com` nomination **INVALID FOR INDEPENDENT RECOVERY** (audit preserved). Independent backup **BLOCKED**.  
+**Window:** Prior 19–26 Nov **not activated**. Revised **23–30 Nov** was then **PROPOSED**; later **OWNER APPROVED** (see entry above).  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Deliverables:** IR auth + authorization pack + owner sign-off updated. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Restricted pilot IR authorization record (PRIMARY ACCEPTED)
+
+**Status:** No mutations. Owner accepts primary rollback on `mailbiggerdee@gmail.com`.  
+**Backup:** Mark Dee / `mailbiggerdee@yahoo.com` — independence/receiving/Railway **UNVERIFIED** → **BLOCKED** (same-person rule applies until attested separate).  
+**Aliases:** `emergency@`/`backup@` remain non-operational. Monitor exception through **2026-12-02** still covers proposed window.  
+**Timestamps (approved window, not activated):** start `2026-11-19T08:00:00.000Z` · end `2026-11-26T08:00:00.000Z`.  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.  
+**Superseded in part by identity correction entry above** (historical evidence retained).
+
+**Deliverable:** `OPERO-RESTRICTED-PILOT-INCIDENT-RESPONSE-AUTHORIZATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-19 — Incident-response blocker closure (READ-ONLY)
+
+**Status:** No mutations. Invite/upload-procedure prior PASS held.  
+**Railway:** `mailbiggerdee@gmail.com` · workspace `novemberman's Projects` · project `opero` production · env read includes `EMERGENCY_DISABLE_UPLOADS=true` → **technical restore access PASS**.  
+**Primary/backup:** humans for `emergency@`/`backup@` **Missing**; responsibility acceptance **not evidenced**; receiving **UNVERIFIED** (domain receiving on; app route UNKNOWN; no delivery probe).  
+**Monitor exception:** still **PASS** through **2026-12-02** (pilot end within).  
+**Verdict:** Incident-response **BLOCKED** · Pilot activation **NO-GO**.
+
+**Deliverable:** `OPERO-PILOT-ACCOUNT-INVITATION-ROLLBACK-READINESS.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Account, invitation and rollback readiness (READ-ONLY)
+
+**Status:** No mutations. Invite mechanism **PASS**; incident-response for `emergency@`/`backup@` **BLOCKED**; activation **NO-GO**.  
+**Roles:** Paul/Alexis **ANALYST**; OWNER preserved; projected cohort 3.  
+**Email:** BullMQ `email` paused=true; org invites would use Resend EmailPort (queue not resumed) — still needs invite auth.  
+**Gaps:** No inbound route/evidence for emergency/backup; named humans + Railway restore capability missing.
+
+**Deliverable:** `OPERO-PILOT-ACCOUNT-INVITATION-ROLLBACK-READINESS.md` (+ pack/sign-off updates). **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Final pilot personnel validation (READ-ONLY)
+
+**Status:** Validation complete; activation **NOT AUTHORIZED**. No invites, role assigns, env flips, or arm.  
+**PASS:** Org `6693e901-…` · Paul/Alexis accounts absent · emails distinct · projected ≤5 · role catalog · window + monitor exception still valid · dormancy held.  
+**Gaps:** `emergency@opero.africa` / `backup@opero.africa` not in approved inbound map and not evidenced; rollback Railway permissions unverified; exact roles pending owner approval.  
+**Proposed roles (not assigned):** Paul → ANALYST; Alexis → ANALYST min / ADMIN if publish needed.
+
+**Deliverable:** `OPERO-FINAL-PILOT-PERSONNEL-VALIDATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Final restricted pilot owner sign-off record (PREP DECISIONS ONLY)
+
+**Status:** Owner preparation decisions **APPROVED**. Pilot activation **NOT AUTHORIZED**.  
+**Approved:** Org `6693e901-9051-49bc-82a6-20094835432c` · max 5 users · bank-payout residual (non-transactional pilot only) · monitor interim `mailbiggerdee@gmail.com` through **2026-12-02** · window 2026-11-19→26 WAT.  
+**Outstanding:** Named register · roles/membership · rollback + backup responders · preflight · invite auth · time-boxed arm auth.  
+**Execution:** No invitations, arm, email resume, deploys, migrations, payments, AI, or activation. Dormancy held (read-only).
+
+**Deliverable:** `OPERO-FINAL-RESTRICTED-PILOT-OWNER-SIGN-OFF-RECORD.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Final restricted pilot authorization consolidation (PREP ONLY)
+
+**Status:** Preparation authorized; activation **NO-GO**. No env flips, invites, arm, email resume, payments, AI, deploys, or migrations.  
+**Org (proposed):** `6693e901-9051-49bc-82a6-20094835432c` (`opero-live-pilot`).  
+**Window (proposed):** 2026-11-19 09:00 WAT → 2026-11-26 09:00 WAT (`PILOT_UPLOAD_EXPIRES_AT=2026-11-26T08:00:00.000Z`).  
+**Verified:** Server-side create/complete gate; expiry fail-closed; non-cohort forbid; restore → emergency true; dormancy still ON (read-only).  
+**Residuals:** Bank-payout acceptance prepared not issued; R3C primary-contact exception carry-forward through **2026-12-02**.
+
+**Deliverable:** `OPERO-FINAL-PILOT-AUTHORIZATION-PACK.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Restricted pilot upload arm/restore runbook (PREPARED)
+
+**Status:** Not authorized. Phrase `AUTHORIZE OPERO RESTRICTED PILOT TIME-BOXED ARM` reserved.  
+**Design:** Safe arm = `PILOT_UPLOAD_ENABLED` + single `PILOT_UPLOAD_ORG_ID` + expiry with emergency briefly false; production boot forbids emergency-off without pilot window. Multi-org / global open = **BLOCKED**.  
+**Execution:** No env flips.
+
+**Deliverable:** `OPERO-RESTRICTED-PILOT-UPLOAD-ARM-RESTORE-RUNBOOK.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Named-cohort invitation authorization (PREPARED)
+
+**Status:** Preparation only. Phrase `AUTHORIZE OPERO RESTRICTED PILOT NAMED COHORT INVITATIONS` **not** issued.  
+**Controls:** ≤5 users; 7 days; invitation-only; payments disabled; AI disabled; email queue paused; register template empty/TBD.  
+**Execution:** **Zero** invitations issued.
+
+**Deliverable:** `OPERO-NAMED-COHORT-INVITATION-AUTHORIZATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — Final project completion and restricted launch readiness
+
+**Authorization:** Audit + docs only. No prod mutations; no new milestones; no repeated live tests.
+
+**Findings:** Core product PRODUCTION READY or READY BUT DISABLED; no launch-blocking software defects; safety switches preserved; email paused; AI off.  
+**Pilot:** **NO-GO** pending invite/arm auth + bank-payout residual + alert residual.  
+**Deliverables:** `OPERO-FINAL-PRODUCT-AUDIT.md`, `OPERO-FINAL-END-TO-END-ACCEPTANCE.md`, `OPERO-RESTRICTED-PILOT-RUNBOOK.md`, `OPERO-FINAL-RELEASE-SIGNOFF.md`.
+
+**STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P6 merchant settlement evidence update (PARTIAL)
+
+**Authorization:** Owner dashboard evidence + docs only.
+
+**Settlement:** **DASHBOARD-VERIFIED** · ID `KPY-SET-XKEPNILRN5UMX6NF` · 2026-11-17 16:54 WAT · gross 100 / fee 1.61 / net **98.39** · Bank Transfer · Completed.  
+**Preserved:** Collection PASS; 3 PURCHASE entitlements.  
+**Bank payout/receipt:** **UNVERIFIED** (not equated to merchant settlement).  
+**Screenshot:** Not in repo yet — file under controlled evidence when available.  
+**Blockers:** B-P1-001 **CLOSED**; B-P1-002 remains open. Pilot still **NO-GO** until payout residual or proof.
+
+**Deliverable:** `M15-P6-KORAPAY-SETTLEMENT-RECONCILIATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P6 Korapay settlement evidence and escalation
+
+**Authorization:** Read-only docs/investigation only (no ticket submit, no credential changes).
+
+**Preserved:** Collection ₦100/₦1.61/₦98.39 PASS; three PURCHASE grants.  
+**Layers:** Settlement **UNVERIFIED**; bank payout **UNVERIFIED** (no matching payout).  
+**401:** `/settlements` access likely dashboard-only / undocumented for this key — escalate, do not rotate secret.  
+**Pack:** Owner evidence register E1–E9; Korapay support draft prepared; next verify **2026-11-19** (formal T₀+1bd after schedule).  
+**Pilot:** Remains **NO-GO**. FINAL blockers B-P1-001/002 updated.
+
+**Deliverable:** `M15-P6-KORAPAY-SETTLEMENT-RECONCILIATION.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P6 Korapay settlement/payout reconciliation (BLOCKED)
+
+**Authorization:** Read-only provider + ledger recon only.
+
+**Reference:** `opero_6c6ee737…` · gross 100.00 · fee 1.61 · net **98.39** (charge+pay-in+Opero payment/purchase/3 entitlements match).  
+**Settlement:** no batch fields; `GET /settlements` **401**.  
+**Payouts:** list **empty**.  
+**Balance:** NGN available 6493.58 not attributable.  
+**FINAL readiness:** Korapay section + B-P1-001/002 updated.
+
+**Deliverable:** `M15-P6-KORAPAY-SETTLEMENT-RECONCILIATION.md` (superseded by evidence/escalation pack above). **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P5 production Resend live acceptance (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-P5 PRODUCTION RESEND LIVE ACCEPTANCE`
+
+**Outbound:** corr `m15p5-20261118T194015Z-842306` → `test@opero.africa` · row `6003a79e-…` · provider `01a1f02d-2abe-7d60-ba9f-70569acdf0f5` · **DELIVERED** · webhooks sent+delivered.  
+**Inbound:** corr `m15p5-in-20261118T194147Z-843325` provider-direct → `operations@` · row `bb7b5384-…` · event `msg_3MIGx42s…` · route **OPERATIONS** · org null.  
+**Queue:** brief resume ~1s then **paused**; no extra Opero outbound rows.  
+**Safety:** emergencies ON; AI/registration/pilot off; webhook unchanged.
+
+**Deliverable:** `M15-P5-PRODUCTION-RESEND-LIVE-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P5 production Resend live acceptance (BLOCKED — superseded)
+
+**Authorization:** Not yet issued at that writing; superseded by executed authorize + PASS above.
+
+### 2026-11-18 — M15-P5 production Resend live acceptance preflight (GO)
+
+**Authorization:** Read-only + docs only.
+
+**Evidence:** `7e30fba…` healthy; webhook `21eed7cc…` enabled; unsigned 400; queue paused (purge wait only); outbound 0; emergencies ON; AI/registration/pilot off. Isolation plan: enqueue one send while paused → brief resume → re-pause; inbound via provider-direct to `operations@`.
+
+**Deliverable:** `M15-P5-PRODUCTION-RESEND-LIVE-ACCEPTANCE-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P4 production Resend webhook provisioning (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-P4 PRODUCTION RESEND WEBHOOK PROVISIONING`
+
+**Actions:** Created webhook `21eed7cc-…` (provider defaulted enabled → immediately disabled); installed `RESEND_WEBHOOK_SECRET` on `opero-prd-api` only; same-image redeploy `b9675de2-…`; verified unsigned/invalid **400**, valid/replay **200** with zero DB mutation; enabled webhook; rehearsal `a967d99a-…` unchanged; email queue remained paused; outbound **0**.
+
+**Deliverable:** `M15-P4-PRODUCTION-WEBHOOK-PROVISIONING-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P4 production Resend webhook provisioning (BLOCKED — superseded)
+
+**Authorization:** Not yet issued at that writing; superseded by executed authorize + PASS above.
+
+### 2026-11-18 — M15-P4 production Resend webhook readiness (GO)
+
+**Authorization:** Read-only inspection + local tests + docs only.
+
+**Stability:** API/worker `7e30fba…` tips `fe1c2b8a…`/`821eeba1…`; health/ready/heartbeat/ClamAV ok; email queue **paused**; outbound **0**; emergencies ON; AI/registration off.  
+**Inventory:** No `opero-prd-api` webhook; rehearsal `a967d99a…` enabled unchanged; shared-account residuals documented.  
+**Security:** Unsigned prod → 401 NOT_CONFIGURED; Svix verify + isolation + ClamAV fail-closed evidenced (code/local/D5E).  
+**Mutations:** None.
+
+**Deliverable:** `M15-P4-PRODUCTION-RESEND-WEBHOOK-READINESS.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P3 controlled production email deployment (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-P3 PRODUCTION EMAIL DEPLOYMENT`
+
+**Preflight:** Fail-closed; BullMQ `email` paused before mutate; migrations 18; health/ClamAV ok; emergencies ON.  
+**Config:** API/worker `MAIL_DRIVER=resend`, `MAIL_FROM_ADDRESS=Opero <notifications@opero.africa>`; worker Resend key mirrored; webhook secret deferred (`--skip-deploys`).  
+**Deploy:** Clean worktree `7e30fba…` + watch-stub force-file; API `fe1c2b8a…` digest `sha256:66b9e367…`; worker `821eeba1…` digest `sha256:a552fdff…`.  
+**Verify:** health/ready ok; heartbeat/ClamAV ok; email modules present; unsigned webhook 401; outbound tables 0; emergencies preserved; migrations still 18.  
+**Rollback tips retained:** API `ac6ec591…` / worker `86a8f5c4…`.
+
+**Deliverable:** `M15-P3-PRODUCTION-EMAIL-DEPLOYMENT-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P3 controlled production email deployment (BLOCKED — superseded)
+
+**Authorization:** Proposed phrase only at that time; superseded by executed authorize + PASS above.
+
+**Mutations at that writing:** None.
+
+### 2026-11-18 — M15-P3 production email deployment preflight (GO)
+
+**Authorization:** Read-only inspection + docs only. No deploy/env/webhook/send.
+
+**Evidence:** 18 migrations applied; email schema present; `HEAD=7e30fba…`; prod still `bab536e…` without email modules; CSRF/webhook fail-closed designed; worker needs `MAIL_DRIVER=resend`+key+from before RC boot; webhook secret deferred; rollback `ac6ec591…`/`86a8f5c4…`.
+
+**Deliverable:** `M15-P3-PRODUCTION-EMAIL-DEPLOYMENT-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P2 production migrations executed (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-P2 PRODUCTION MIGRATIONS M14B D1 D3`
+
+**Tool:** `scripts/migrate-deploy.mjs` via SSH tunnel to `Postgres-TwQs` from tree `7e30fba…`.  
+**Applied:** m14b `19:00:17Z` → D1 `19:00:22Z` → D3 `19:00:25Z` (count **18**).  
+**Pre-RP:** WAL `…0023` archived `18:59:59.530Z`.  
+**Post:** health/ready/heartbeat ok on `bab536e…`; emergencies ON; AI off; email not activated; new tables empty.
+
+**No app deploy / Resend / webhook / sends.** **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P2 production PITR recovery assurance (PASS)
+
+**Authorization:** Read-only backup/PITR inspection only. No restore, migrate, or config changes.
+
+**Evidence:** `pitr status` enabled+bucketWired; pgBackRest stanza `main` **ok**; latest diff `20261116-074946F_20261118-143518D` @ 14:35Z; WAL last archived `…001C` @ 18:52:57Z; active archive bucket `balanced-locker-t-Jg` path `/pgbackrest/cluster-7708497989953871931`; daily volume snapshot `5f9a7bef-…` @ 09:18Z. Prior isolated restore drills 2026-11-15 / 2026-11-16.
+
+**Migrations:** still **not executed** (auth absent).  
+**Deliverable:** `M15-P2-PRODUCTION-MIGRATION-ACCEPTANCE.md` updated. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P2 production migration acceptance (BLOCKED)
+
+**Authorization:** Preflight only. Execution phrase `AUTHORIZE OPERO M15-P2 PRODUCTION MIGRATIONS M14B D1 D3` **not issued**.
+
+**Preflight:** Prod DB `Postgres-TwQs` / host sha16 `a1e0328ba2f3f019`; API/worker `bab536e…` healthy; pending exactly m14b+D1+D3; checksums match `7e30fba`; advisory lock free; emergencies ON; AI off. (PITR later closed as **PASS** in same-day assurance update.)
+
+**Migrations:** **Not executed.**  
+**Deliverable:** `M15-P2-PRODUCTION-MIGRATION-ACCEPTANCE.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-P1 production email release plan (PLAN GO / EXECUTION BLOCKED)
+
+**Authorization:** Read-only prod inspection + isolated local migrate tests + docs only.
+
+**Migration verdict:** Supported sequence **m14b → D1 → D3** via `migrate deploy`. D1/D3 have no schema dependency on m14b; skipping m14b is unsupported for production. Isolated clone Seq A **PASS**; manual reverse recovery **PASS**; Seq C fake-checksum approach **rejected**.
+
+**RC:** `7e30fba…` (includes `c57bc92`). Local email tests/builds **PASS**. Config matrix + staged deploy/rollback documented. Emergencies/AI/registration remain preserved in plan.
+
+**Deliverable:** `M15-P1-PRODUCTION-EMAIL-RELEASE-PLAN.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15 production email release preflight (BLOCKED)
+
+**Authorization:** Read-only inspection + documentation only. No prod deploy/migrate/env/webhook/live send.
+
+**Prod posture:** API/worker `bab536e…` tips `ac6ec591…` / `86a8f5c4…`; ClamAV ok; emergencies ON; AI off.  
+**Gaps:** D1+D3 **MISSING**; email modules absent; webhook POST → 403 CSRF; worker Resend env ABSENT; `RESEND_WEBHOOK_SECRET` ABSENT; from-address `noreply@opero.coworkxspace.com`; pending `m14b` migrate hazard.  
+**R3C:** Preserved **PARTIAL** with approved **14-day** primary-contact exception (expires 2026-12-02).
+
+**Deliverable:** `M15-PRODUCTION-EMAIL-RELEASE-PREFLIGHT.md`. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-R3C UptimeRobot notification retest (PARTIAL)
+
+**Authorization:** `AUTHORIZE OPERO M15-R3C NOTIFICATION RETEST` (execution retest)
+
+**Temp monitor:** `804724050` (httpbin) · contact `9051319` only · deleted after test.  
+**Incident:** `381461942432311123` · started `15:13:34Z` · resolved `15:16:06Z`.  
+**Provider alerts:** Email **SUCCESS** to `mailbiggerdee@gmail.com` at `15:13:35Z` (DOWN) and `15:16:08Z` (UP).  
+**Prod monitors:** unchanged (all UP; contacts 9051319+9051357+9051358).  
+**Ops mailbox delivery:** **not evidenced** (Gmail forward still unverified).  
+**Earlier same-day confirmation:** temp `804723977` / incident `381459495097734812` also personal SUCCESS.
+
+**Deliverables:** `M15-R3C-NOTIFICATION-RETEST.md`; `M15-FINAL-OPERATIONAL-READINESS.md` updated. Pilot remains **NO-GO** pending residual acceptance or ops proof. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15 final operational readiness review (NO-GO pilot)
+
+**Authorization:** Read-only consolidation only.
+
+**Closed:** M15-D5E live Resend **PASS**; M15-D5C **CLOSED**; M15-R2 observability **PASS**; prod emergencies still uploads/checkout **true**, `LIVE_PILOT_ENABLED=false`.
+
+**Open blockers:** UptimeRobot delivery; Korapay settlement/payout UNVERIFIED; prod email RC+migrations+webhook; prod AI governor; invite auth.
+
+**Deliverable:** `M15-FINAL-OPERATIONAL-READINESS.md` — pilot **NO-GO**. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-D5E live Resend acceptance (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-D5E LIVE RESEND ACCEPTANCE`
+
+**Window:** Flip rehearsal API+worker to `MAIL_DRIVER=resend` (same-image redeploy), run tests, restore `mock`.
+
+**Outbound:** corr `m15d5e-20261118T142650Z-16639` → `test@opero.africa` · row `a0ea556e-…` · provider `01a1ef0d-…` · status **DELIVERED** · webhooks sent+delivered.
+
+**Inbound:** corr `m15d5e-in-20261118T142913Z-4777` via controlled Resend API → `operations@` · inbound `c8375485-…` · route **OPERATIONS** · `organizationId=null` · event `msg_3MHewOHG…`.
+
+**Cleanup:** drivers mock · webhook preserved · prod unchanged.
+
+**Deliverable:** `M15-D5E-LIVE-RESEND-ACCEPTANCE.md` — **PASS**.
+
+### 2026-11-18 — M15-D5E live Resend acceptance (BLOCKED — not authorized to execute)
+
+**Status:** Owner supplied prepared runbook with explicit “not an instruction to execute” note. Read-only preflight only.
+
+**Preflight:** Health/heartbeat `7e30fba…` PASS; keys+webhook secret PRESENT; `MAIL_DRIVER=mock`; unsigned webhook **400**; emergencies ON; prod unchanged. Resend webhook list probe **403** (rate-limit); prior inventory retained. No live sends.
+
+**Deliverable:** `M15-D5E-LIVE-RESEND-ACCEPTANCE.md` — **BLOCKED**.
+
+### 2026-11-18 — M15-D5E Resend webhook secret installation (PASS)
+
+**Authorization:** `AUTHORIZE OPERO M15-D5E RESEND WEBHOOK SECRET INSTALL korapay-rehearsal` · `webhook_id=a967d99a-…`
+
+**Actions:** Retrieved provider signing secret (not printed); installed `RESEND_WEBHOOK_SECRET` on rehearsal `opero-api` only; same-image redeploy `d5649692-…` (restart alone insufficient). `MAIL_DRIVER=mock` held. Webhook subscription unchanged.
+
+**Verify:** unsigned/invalid **400**; signed synthetic `email.delivered` (unknown id) **200**; replay **200**; health `7e30fba…`; prod unchanged. No live email.
+
+**Deliverable:** `M15-D5E-RESEND-WEBHOOK-ACTIVATION.md` — **PASS**.
+
+### 2026-11-18 — M15-D5E controlled Resend webhook activation (BLOCKED / STOP)
+
+**Authorization:** `AUTHORIZE OPERO M15-D5E RESEND WEBHOOK ACTIVATE korapay-rehearsal`
+
+**Preflight:** Health `7e30fba…` PASS; `MAIL_DRIVER=mock`; prod unchanged; local webhook crypto tests PASS; ingress without secret **401**.
+
+**Inventory:** Enabled webhook `a967d99a-1d6f-46ef-88e0-5ceb09142754` already targets approved rehearsal URL with required events. Provider signing secret **PRESENT** (not printed). App `RESEND_WEBHOOK_SECRET` **ABSENT**. Other account webhooks listed; **not modified**.
+
+**Decision:** **No create** (duplicate + verification not ready). **STOP** for `AUTHORIZE OPERO M15-D5E RESEND WEBHOOK SECRET INSTALL korapay-rehearsal`.
+
+**Deliverable:** `M15-D5E-RESEND-WEBHOOK-ACTIVATION.md`. No live email.
+
+### 2026-11-18 — M15-D5E Resend live acceptance readiness (BLOCKED)
+
+**Authorization:** Read-only verification + documentation only. No live sends, webhook create, or production changes.
+
+**D5C:** Owner confirmed korapay-rehearsal `opero-api` / `opero-worker` GitHub automatic deployment **OFF** → D5C **CLOSED**.
+
+**Readiness:** API+worker healthy on `7e30fba…`; `RESEND_API_KEY` PRESENT (sha8 `f37f3d42`); `RESEND_WEBHOOK_SECRET` **ABSENT**; `MAIL_DRIVER=mock`; sender `Opero <notifications@opero.africa>`; webhook probe 401; no live Resend markers.
+
+**Open:** domain attestation; `test@opero.africa` inspectability; time-boxed webhook isolation acceptance; activate/secret/live auth phrases.
+
+**Deliverable:** `M15-D5E-RESEND-LIVE-ACCEPTANCE-READINESS.md` — **BLOCKED**. **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-D5C deployment source stabilization (PASS / CLOSED)
+
+**Authorization:** `AUTHORIZE OPERO M15-D5C DISCONNECT NONPRODUCTION GITHUB SOURCES`
+
+**Scope:** Disconnect GitHub deploy source from non-production `opero-api` + `opero-worker` only (`staging` / `korapay-rehearsal`). Preserve running CLI releases. No production changes, no new deploys, no env/DB/Redis mutations, no live Resend.
+
+**Service IDs:** API `e99abfa5-…` · Worker `2a580caf-…` (≠ `opero-prd-api` `0a2d402a-…` / `opero-prd-worker` `c8047b7f-…`).
+
+**Result:** CLI `disconnected: true` / `repo: null`. Staging list source **None**. korapay-rehearsal list still **displays** `novemberman/opero` (residual). Tips unchanged: rehearsal API `76eef5ed…` / worker `3cd2e9ce…` on `7e30fba…`; prod API `ac6ec591…` / worker `86a8f5c4…` on `bab536e…`. Health/ops/heartbeat/ClamAV ok; `MAIL_DRIVER=mock`.
+
+**Deliverable:** `M15-D5C-DEPLOYMENT-SOURCE-STABILIZATION.md` — **PASS** (list residual). **STOP FOR OWNER REVIEW.**
+
+### 2026-11-18 — M15-D4A rehearsal email release unblock (BLOCKED)
+
+**Scope:** Prepare publish path + mock env matrix for RC `c57bc92…`. No push/deploy/migrate/live Resend.
+
+**Blockers:** origin lacks SHA; GitHub SSH denied; `MAIL_DRIVER=dev` incompatible with rehearsal `APP_ENV=staging` fail-closed; `RESEND_FROM_EMAIL` is not a code var (`MAIL_FROM_ADDRESS`).
+
+**Deliverable:** `M15-D4A-REHEARSAL-EMAIL-RELEASE-UNBLOCK.md` — **BLOCKED**.
+
+### 2026-11-18 — M15-D4 Resend rehearsal preflight (PARTIAL)
+
+**Scope:** Read-only rehearsal inspection + mock security re-run for RC `c57bc92…`. No deploy, no live Resend, no rehearsal/prod migrate.
+
+**Rehearsal now:** API/worker still on `69e0688…`; webhook route 403; worker mail env absent; API `MAIL_DRIVER=resend` with non-`opero.africa` from; `RESEND_WEBHOOK_SECRET` absent; SHA not on origin.
+
+**Mock:** email 17 · API 31 · worker 10 PASS.
+
+**Deliverable:** `M15-D4-RESEND-REHEARSAL-PREFLIGHT.md` — **PARTIAL**.
 
 ### 2026-11-18 — M15-D3 email security completion (PASS local RC)
 
